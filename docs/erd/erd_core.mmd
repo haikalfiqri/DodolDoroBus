@@ -20,6 +20,7 @@ erDiagram
     integer gauge
     numeric combo
     text skill_id FK
+    integer ghost_of FK
   }
   cell_ledger {
     bigint id PK
@@ -71,6 +72,7 @@ erDiagram
     integer student_id PK,FK
     text stage_id PK,FK
     integer best_stars
+    uuid best_battle_id FK
   }
   story_stages {
     text id PK
@@ -105,3 +107,5 @@ erDiagram
   students ||--o{ reward_mail : "student_id"
   students ||--o{ cell_ledger : "student_id"
   students ||--o{ student_daily_limits : "student_id"
+  battles ||--o{ stage_progress : "best_battle_id"
+  students ||--o{ battles : "ghost_of"

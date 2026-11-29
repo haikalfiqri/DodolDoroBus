@@ -87,6 +87,7 @@ npm run dev:api                 # API on http://localhost:3000
 npm run dev                     # game on http://localhost:5173
 npm test                        # plays all of Chapter 1 through the API and checks the transactions
 npm run demo:race               # concurrency demo: 10 claims of one reward at the same moment
+npm run bench:indexes -- --yes  # index benchmark: queries with vs without indexes (own DB branch only!)
 ```
 
 Use your own database for development: a local PostgreSQL, or your own Neon branch (ask the deploy owner).
@@ -110,6 +111,7 @@ Use your own database branch for this, not production.
 Clients that are not the browser game (for example DOROBUS, or a test script) can send it as `Authorization: Bearer <token>`.
 
 **Read [`docs/HOW_IT_WORKS.md`](docs/HOW_IT_WORKS.md)** for the database design, the transactions and every endpoint.
+For the presentation: [`docs/db/`](docs/db/) has the normalization write-up, the index benchmark results and the views.
 
 ## Team
 

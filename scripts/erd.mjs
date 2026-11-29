@@ -5,7 +5,10 @@ import { writeFileSync } from 'node:fs'
 const url = process.env.DATABASE_URL
 const c = new pg.Client({ connectionString: url, ssl: /host=\/|localhost/.test(url) ? false : { rejectUnauthorized: false } })
 await c.connect()
-const cols = (await c.query(`SELECT table_name t, column_name col, data_type typ FROM information_schema.columns WHERE table_schema='public' AND table_name <> 'schema_migrations' ORDER BY table_name, ordinal_position`)).rows
+// only real tables (BASE TABLE): views like v_student_progress are not entities in the ERD
+const cols = (await c.query(`SELECT c.table_name t, c.column_name col, c.data_type typ FROM information_schema.columns c
+  JOIN information_schema.tables tb ON tb.table_schema = c.table_schema AND tb.table_name = c.table_name AND tb.table_type = 'BASE TABLE'
+  WHERE c.table_schema='public' AND c.table_name <> 'schema_migrations' ORDER BY c.table_name, c.ordinal_position`)).rows
 const pks = new Set((await c.query(`SELECT kcu.table_name t, kcu.column_name col FROM information_schema.table_constraints tc JOIN information_schema.key_column_usage kcu ON tc.constraint_name=kcu.constraint_name
   WHERE tc.constraint_type='PRIMARY KEY' AND tc.table_schema='public'`)).rows.map((r) => r.t + '.' + r.col))
 const fks = (await c.query(`SELECT kcu.table_name t, kcu.column_name col, ccu.table_name ft FROM information_schema.table_constraints tc
