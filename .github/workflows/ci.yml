@@ -1,0 +1,65 @@
+﻿# Runs on every pull request and every push to main.
+# A fresh PostgreSQL is started, all migrations are applied, then the whole game is
+# played through the real API (npm test). A red X on a PR means: don't merge yet.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: codex_ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/codex_ci
+      JWT_SECRET: ci-only-secret
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Apply all migrations to an empty database
+        run: node db/migrate.mjs
+
+      - name: Build the game
+        run: npx vite build
+
+      - name: Start the API
+        run: |
+          npx tsx server/dev.ts > api.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:3000/api/health && exit 0; sleep 1; done
+          cat api.log; exit 1
+
+      - name: Play the whole game through the API (npm test)
+        run: npm test
+
+      - name: Concurrency demo (reward can only be claimed once)
+        run: npm run demo:race
+
+      - name: Show API log if something failed
+        if: failure()
+        run: cat api.log

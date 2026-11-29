@@ -61,7 +61,9 @@ if (DB_URL) {
     `SELECT count(*)::int n FROM cell_ledger l JOIN students s ON s.id = l.student_id WHERE s.username = $1 AND l.reason = 'MAIL_CLAIM'`, [username])
   console.log(`cell_ledger MAIL_CLAIM rows: ${rows[0].n} (expected 1)`)
 }
-console.log(wins === 1 && after - before === mail.amount ? '\nRESULT: ✅ safe – the reward was given exactly once' : '\nRESULT: ❌ the reward was given more than once!')
+const safe = wins === 1 && after - before === mail.amount
+console.log(safe ? '\nRESULT: ✅ safe – the reward was given exactly once' : '\nRESULT: ❌ the reward was given more than once!')
+if (!safe) process.exitCode = 1   // makes CI fail
 
 /* ---------------- Part 2: naive vs ours, straight on the database ---------------- */
 if (!db) {
