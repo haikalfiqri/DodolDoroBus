@@ -59,7 +59,14 @@ const ANOMALY_COL: Record<string, [string, string]> = {
   c1s1: ['#64748b', '#cbd5e1'], c1s2: ['#0284c7', '#bae6fd'], c1s3: ['#b45309', '#fcd34d'], c1s4: ['#15803d', '#bbf7d0'],
   c1s5: ['#7c3aed', '#ddd6fe'], c1s6: ['#0f766e', '#99f6e4'],
 }
+// stages with drawn enemy art (public/art/svg -> pixelated into public/art/px, same pipeline as the pets)
+const ENEMY_ART = new Set(['c1s1', 'c1s2', 'c1s3', 'c1s4', 'c1s5', 'c1s6', 'c1s7'])
+
 export function anomalySprite(stageId: string, boss: boolean, cls = ''): string {
+  if (ENEMY_ART.has(stageId)) {
+    return `<img class="pet enemy ${boss ? 'boss' : ''} ${cls}" src="/art/px/enemy_${stageId}.png" alt="" draggable="false">`
+  }
+  // stages without art yet (later chapters) keep the code-drawn placeholder
   if (boss) return spr(SHADOW, { K: '#111827', R: '#ef4444' }, cls)
   const [g, h] = ANOMALY_COL[stageId] ?? ['#64748b', '#cbd5e1']
   return spr(ANOMALY, { G: g, H: h, R: '#ef4444', W: '#fff', K: '#111827' }, cls)

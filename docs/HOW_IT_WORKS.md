@@ -110,6 +110,7 @@ The request/response shapes are in `src/types.ts`, the same contract file as the
 
 ## 7. Art
 
+- Enemies: 7 Chapter 1 enemies (`public/art/svg/enemy_c1s*.svg`) go through the same pipeline into `public/art/px/enemy_c1s*.png`; `anomalySprite()` in `src/ui/sprites.ts` uses them, later chapters still use the code-drawn placeholder.
 - Pets: Wam's 60 SVGs (`public/art/svg`) rendered and pixelated to 64×64 (`public/art/px`) by `scripts/render_svg.cjs` + `scripts/pixelate.py` (box-filter downscale, 20-colour palette, 1 px dark outline). Re-run both after Wam changes a pet.
 - Codex, Naty, Rico, Zero, Xylo, Void, eggs and anomalies: pixel grids drawn in code (`src/ui/sprites.ts`), the same method as the midterm prototype. Red is only used for anomalies.
 
