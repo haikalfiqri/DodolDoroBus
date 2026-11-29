@@ -12,18 +12,16 @@ GROUP BY s.id HAVING s.cells <> COALESCE(SUM(l.delta),0);` },
   { id: 'one_partner', title: '학생마다 파트너 펫은 정확히 1마리?', why: '부분 유니크 인덱스(pets_one_partner) 덕분에 2마리 이상은 불가능해요. 0행이면 정상.',
     sql: `SELECT student_id, count(*) AS partners FROM pets WHERE is_partner
 GROUP BY student_id HAVING count(*) <> 1;` },
-  { id: 'accuracy_cat', title: 'DIMC 분야별 정답률', why: '보이드 리포트와 운영 지표의 바탕. battle_turns 한 테이블에서 계산해요.',
-    sql: `SELECT c.name_ko AS 분야, count(t.*) AS 답변, round(100.0 * avg(t.is_correct::int)) AS 정답률
-FROM question_categories c LEFT JOIN battle_turns t ON t.category_id = c.id
-GROUP BY c.id, c.name_ko ORDER BY 정답률 NULLS LAST;` },
+  { id: 'accuracy_cat', title: 'DIMC 분야별 정답률 (뷰)', why: '보이드 리포트와 운영 지표의 바탕. 뷰 v_category_accuracy가 battle_turns에서 계산해요.',
+    sql: `SELECT name_ko AS 분야, answered AS 답변, accuracy AS 정답률
+FROM v_category_accuracy ORDER BY 정답률;` },
   { id: 'stage_funnel', title: '스테이지별 클리어 학생 수 (이탈 지점)', why: '어디서 학생들이 막히는지 보여 줘요. 게이지 조정의 근거.',
     sql: `SELECT st.ord AS 순서, st.name_ko AS 스테이지, count(sp.student_id) AS 클리어_학생, round(avg(sp.best_stars),1) AS 평균별
 FROM story_stages st LEFT JOIN stage_progress sp ON sp.stage_id = st.id
 WHERE st.chapter_id = 1 GROUP BY st.id ORDER BY st.ord;` },
-  { id: 'hardest', title: '가장 많이 틀리는 문제 TOP 5', why: '문제 품질 검토용. 정답률이 너무 낮으면 문제를 고쳐요.',
-    sql: `SELECT q.id, left(q.prompt, 30) AS 문제, count(*) AS 답변, round(100.0 * avg(t.is_correct::int)) AS 정답률
-FROM battle_turns t JOIN questions q ON q.id = t.question_id
-GROUP BY q.id HAVING count(*) >= 2 ORDER BY 정답률, 답변 DESC LIMIT 5;` },
+  { id: 'hardest', title: '가장 많이 틀리는 문제 TOP 5 (뷰)', why: '문제 품질 검토용. 정답률이 너무 낮으면 문제를 고쳐요. 뷰 v_question_accuracy 사용.',
+    sql: `SELECT question_id AS id, left(prompt, 30) AS 문제, answered AS 답변, accuracy AS 정답률
+FROM v_question_accuracy WHERE answered >= 2 ORDER BY 정답률, 답변 DESC LIMIT 5;` },
   { id: 'eggs_pets', title: '등급별 알 · 부화 · 펫 수', why: '알 → 부화 → 펫 흐름과 중복 방지(간식 꾸러미) 결과.',
     sql: `SELECT r.id AS 등급, count(e.*) AS 받은_알, count(e.*) FILTER (WHERE e.hatched_at IS NOT NULL AND NOT e.became_snack) AS 부화,
   count(e.*) FILTER (WHERE e.became_snack) AS 간식으로, (SELECT count(*) FROM pets p JOIN pet_species ps ON ps.id=p.species_id WHERE ps.rarity_id=r.id) AS 펫

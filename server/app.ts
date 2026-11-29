@@ -403,13 +403,10 @@ a.get('/stats', async (_req, res) => {
       (SELECT count(*) FROM question_reports WHERE NOT resolved)::int reports, (SELECT count(*) FROM battles)::int battles,
       (SELECT count(*) FROM battle_turns)::int answers, (SELECT count(*) FROM pets)::int pets,
       (SELECT count(*) FROM eggs WHERE hatched_at IS NOT NULL AND NOT became_snack)::int hatched`),
-    q(pool, `SELECT c.name_ko, count(q.*) FILTER (WHERE q.status='approved')::int approved,
-      COALESCE((SELECT round(100.0*avg(t.is_correct::int))::int FROM battle_turns t WHERE t.category_id=c.id),0) accuracy
-      FROM question_categories c LEFT JOIN questions q ON q.category_id=c.id GROUP BY c.id, c.name_ko ORDER BY c.id`),
-    q(pool, `SELECT q.id, q.prompt, count(*)::int answered, round(100.0*avg(t.is_correct::int))::int accuracy
-      FROM battle_turns t JOIN questions q ON q.id=t.question_id GROUP BY q.id, q.prompt HAVING count(*) >= 2 ORDER BY accuracy, answered DESC LIMIT 5`),
-    q(pool, `SELECT s.nickname, s.username, s.cells, count(DISTINCT sp.stage_id)::int stages, (SELECT count(*) FROM pets p WHERE p.student_id=s.id)::int pets
-      FROM students s LEFT JOIN stage_progress sp ON sp.student_id=s.id WHERE s.role='STUDENT' GROUP BY s.id ORDER BY stages DESC, s.id LIMIT 20`),
+    // the three lists below read the views from db/migrations/006_views.sql
+    q(pool, `SELECT name_ko, approved_questions AS approved, accuracy FROM v_category_accuracy ORDER BY category_id`),
+    q(pool, `SELECT question_id AS id, prompt, answered, accuracy FROM v_question_accuracy WHERE answered >= 2 ORDER BY accuracy, answered DESC LIMIT 5`),
+    q(pool, `SELECT nickname, username, cells, stages_cleared AS stages, pets FROM v_student_progress ORDER BY stages_cleared DESC, student_id LIMIT 20`),
   ])
   res.json({ totals, byCat, hardest, students })
 })
