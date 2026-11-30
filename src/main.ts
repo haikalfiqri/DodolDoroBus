@@ -1,8 +1,9 @@
 import './styles.css'
+import './theme.css'
 import { api, ApiError } from './api'
 import type { Me } from './types'
-import { esc, onAct, showError } from './ui/dom'
-import { MOOD_COL } from './ui/sprites'
+import { esc, onAct, showError, toast } from './ui/dom'
+import { MOOD_COL, petImg } from './ui/sprites'
 import { sfx } from './ui/sound'
 import { loginScreen } from './screens/login'
 import { onboardingScreen } from './screens/onboarding'
@@ -13,6 +14,7 @@ import { roomScreen } from './screens/room'
 import { mailScreen, shopScreen, reportScreen } from './screens/economy'
 import { adminScreen } from './screens/admin'
 import { battleRoomScreen } from './screens/battleroom'
+import { gameTabs, questPopup, type Tab } from './ui/gamePanels'
 
 /** A screen draws into `body` (the area under the top bar). */
 export type Screen = (body: HTMLElement, params: Record<string, string>) => Promise<void> | void
@@ -20,7 +22,7 @@ const SCREENS: Record<string, { fn: Screen; bar: boolean; flush?: boolean }> = {
   login: { fn: loginScreen, bar: false, flush: true },
   onboarding: { fn: onboardingScreen, bar: false, flush: true },
   hub: { fn: hubScreen, bar: true, flush: true },
-  map: { fn: mapScreen, bar: true, flush: true },
+  map: { fn: mapScreen, bar: true },
   battle: { fn: battleScreen, bar: false, flush: true },
   room: { fn: roomScreen, bar: true },
   mail: { fn: mailScreen, bar: true },
@@ -30,41 +32,65 @@ const SCREENS: Record<string, { fn: Screen; bar: boolean; flush?: boolean }> = {
   battleroom: { fn: battleRoomScreen, bar: true },
 }
 
+/** Title band shown above a page (prototype layout). Screens without one draw their own top. */
+const BAND: Record<string, [string, string]> = {
+  mail: ['우편함', '코덱스의 시험 보상은 모두 우편함으로 와요. 받기를 누르면 셀이 들어와요.'],
+  report: ['보이드 리포트', '이번 주 DIMC 분야별 정답률을 지난주와 비교해요.'],
+  battleroom: ['배틀룸', '주간 시험과 친구 기록 도전. 같은 시간에 접속하지 않아도 돼요.'],
+  admin: ['관리자 · 코덱스의 시험', '문제 · 신고 · 확률 · 설정을 코드 없이 관리해요.'],
+}
+/** Screens that show the game tab bar under the DOROBUS header. */
+const GAME_TABS: Record<string, Tab> = { map: 'map', room: 'room', shop: 'shop', report: 'report', battleroom: 'battleroom', mail: 'mail' }
+let chapterCleared: number | null = null
+/** hub/map call this so the tab bar can show "1장 · x / 7" */
+export function setChapterProgress(n: number): void { chapterCleared = n; const t = document.querySelector('.pv-ttl small'); if (t) t.textContent = `1장 · ${n} / 7` }
+
 let me: Me | null = null
 export const getMe = () => me
 export async function refreshMe(): Promise<Me> { me = await api.me(); drawBar(); return me }
 
 const app = document.getElementById('app')!
-app.innerHTML = '<div class="frame"><div id="bar"></div><div class="body" id="body"></div></div>'
+app.innerHTML = '<div class="frame"><div id="bar"></div><div id="band"></div><div class="body" id="body"></div></div>'
+const frame = app.firstElementChild as HTMLElement
 const bar = document.getElementById('bar')!
+const band = document.getElementById('band')!
 const body = document.getElementById('body')!
 let current = ''
 
+const LOGO = '<svg viewBox="0 0 30 20" aria-hidden="true"><path d="M0 0h11v4.5H4.5v3.3H11v4.4H4.5v3.3H11V20H0z" fill="#3b82f6"/><path d="M13.5 0h6.5c5.6 0 9 4.4 9 10s-3.4 10-9 10h-6.5z" fill="#2563eb"/><path d="M18 4.5v11h2c2.7 0 4.5-2.2 4.5-5.5S22.7 4.5 20 4.5z" fill="#fff"/></svg>'
+const NAV = ['대시보드', '내 수업', '도로톡', '공작소', '미니게임', '공지']
+
 function drawBar(): void {
   const s = SCREENS[current]
-  if (!s?.bar || !me) { bar.innerHTML = ''; return }
+  if (!s?.bar || !me) { bar.innerHTML = ''; band.innerHTML = ''; return }
   const p = me.partner
   const student = me.role === 'STUDENT'
-  const face = p ? `<img class="pet" src="/art/px/pet_${p.speciesId}_${p.form}.png" alt="">` : '<span>👤</span>'
+  const face = p ? petImg(p.speciesId, p.form) : '<span>👤</span>'
   const badge = (n: number) => (n ? `<u>${n}</u>` : '')
-  bar.innerHTML = `<div class="topbar">
-    <button class="logo" data-act="home">코덱스의 시험</button>
-    <span class="sp"></span>
-    ${student ? `<span class="chip cell" title="셀">🔹 <b>${me.cells}</b></span>
-    <button class="tb-icon" data-act="mail" aria-label="우편함">✉${badge(me.unclaimedMail)}</button>` : '<span class="chip">🛠 관리자</span>'}
+  const tab = GAME_TABS[current]
+  bar.innerHTML = `<header class="site"><div class="wrap"><div class="site-row">
+    <button class="logo" data-act="home">${LOGO}DOROBUS${student ? '' : '<span class="adm">관리자</span>'}</button>
+    <div class="site-right">
+    ${student ? `<span class="cellchip" title="셀"><i></i><b>${me.cells}</b></span>
+    <button class="tb-icon" data-act="mail" aria-label="우편함">✉${badge(me.unclaimedMail)}</button>` : ''}
     <div class="profile">
-      <button class="avatar" data-act="profile" aria-label="프로필 메뉴" aria-haspopup="menu">${face}${student ? badge(me.unclaimedMail) : ''}</button>
+      <button class="avatar" data-act="profile" aria-label="프로필 메뉴" aria-haspopup="menu"><span class="face">${face}</span><span class="nick">${esc(me.nickname)}</span> ⌄</button>
       <div class="pmenu" role="menu" hidden>
-        <div class="pm-head"><div class="avatar big">${face}</div><div><b>${esc(me.nickname)}</b>
+        <div class="pm-head"><div class="face big">${face}</div><div><b>${esc(me.nickname)}</b>
           ${p ? `<div class="small"><i class="mood-dot" style="background:${MOOD_COL[p.mood]}"></i>${esc(p.nickname)} · Lv.${p.level}</div>` : ''}</div></div>
-        ${student ? `<button role="menuitem" data-act="mail">✉ 우편함 ${me.unclaimedMail ? `<span class="pm-badge">${me.unclaimedMail}</span>` : ''}</button>
-        <button role="menuitem" data-act="room" ${me.unlocked.myRoom ? '' : 'disabled'}>🏠 마이룸</button>
+        ${student ? `<button role="menuitem" data-act="map">🗺 코덱스의 시험</button>
+        <button role="menuitem" data-act="room" ${me.unlocked.myRoom ? '' : 'disabled'}>📖 도감</button>
+        <button role="menuitem" data-act="mail">✉ 우편함 ${me.unclaimedMail ? `<span class="pm-badge">${me.unclaimedMail}</span>` : ''}</button>
         <button role="menuitem" data-act="shop" ${me.unlocked.shop ? '' : 'disabled'}>🛍 상점</button>
-        <button role="menuitem" data-act="report">📈 리포트</button>` : '<button role="menuitem" data-act="home">🛠 관리자 페이지</button>'}
+        <button role="menuitem" data-act="report">📊 리포트</button>` : '<button role="menuitem" data-act="home">🛠 관리자 페이지</button>'}
         <button role="menuitem" data-act="sound">${sfx.on ? '🔊 소리 끄기' : '🔇 소리 켜기'}</button>
         <hr><button role="menuitem" class="danger" data-act="logout">로그아웃</button>
       </div>
-    </div></div>`
+    </div></div></div>
+    ${student && !tab ? `<nav class="site-nav">${NAV.map((n) => `<a class="${n === '미니게임' ? 'on' : ''}" data-act="${n === '미니게임' ? 'home' : 'dorobus'}">${n}</a>`).join('')}</nav>` : ''}</div></header>
+    ${student && tab ? gameTabs(me, tab, chapterCleared ?? 0) : ''}`
+  const b = BAND[current]
+  band.innerHTML = b ? `<div class="band"><div class="wrap"><h1>${b[0]}</h1><p>${b[1]}</p></div></div>` : ''
 }
 function closeMenu(): void {
   bar.querySelector('.pmenu')?.setAttribute('hidden', '')
@@ -72,6 +98,14 @@ function closeMenu(): void {
 }
 onAct(bar, {
   home: () => go(me?.role === 'ADMIN' ? 'admin' : 'hub'),
+  dorobus: () => toast('DOROBUS의 다른 메뉴예요 (이 프로젝트에서는 미니게임만 만들어요)'),
+  map: () => go('map'),
+  tab: async (el) => {
+    if (el.dataset.why) { toast(el.dataset.why); return }
+    const to = el.dataset.to as Tab
+    if (to === 'quests') { questPopup(await api.quests(), () => go(current)); return }
+    go(to)
+  },
   mail: () => go('mail'),
   room: () => go('room'),
   shop: () => go('shop'),
@@ -91,7 +125,8 @@ export async function go(name: string, params: Record<string, string> = {}): Pro
   const s = SCREENS[name] ?? SCREENS.hub
   current = name
   location.hash = name === 'login' ? '' : name
-  body.className = 'body' + (s.flush ? ' flush' : '')
+  body.className = 'body' + (s.flush ? ' flush' : '') + (BAND[name] ? ' banded' : '')
+  frame.classList.toggle('full', !s.bar)   // battle, login, onboarding keep the full-window game look
   body.innerHTML = '<div class="empty">불러오는 중…</div>'
   body.onclick = null
   document.getElementById('modal')?.remove()
