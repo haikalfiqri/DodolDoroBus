@@ -718,7 +718,7 @@
  {
   "id": "q49",
   "cat": "computing",
-  "diff": "normal",
+  "diff": "easy",
   "type": "choice4",
   "prompt": "프로그램이 잘못 움직이는 원인(버그)을 찾아 고치는 일은?",
   "payload": {
@@ -1253,7 +1253,7 @@
  {
   "id": "q119",
   "cat": "digital",
-  "diff": "normal",
+  "diff": "easy",
   "type": "choice4",
   "prompt": "온라인에서 기분 나쁜 말을 들었을 때 가장 좋은 행동은?",
   "payload": {
