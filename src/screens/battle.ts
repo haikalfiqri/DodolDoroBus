@@ -230,7 +230,7 @@ export async function battleScreen(body: HTMLElement, params: Record<string, str
           ${r.levelUp ? `<p><b style="color:#16a34a">🎉 레벨 업! Lv.${r.levelUp.from} → Lv.${r.levelUp.to}</b>${r.levelUp.newForm ? ` · <b style="color:#7c3aed">✨ ${FORM_KO[r.levelUp.newForm]} 모습으로 성장!</b>` : ''}${sk ? ` · <b style="color:#b45309">⚡ 시그니처 스킬: ${esc(sk.name_ko)}</b>` : ''}</p>` : ''}
         </div>
         <div class="row">${r.won && r.cellsMailed ? '<button class="btn gold" data-act="mail">✉ 우편함</button>' : ''}
-          ${r.egg ? '<button class="btn purple" data-act="room">🏠 마이룸</button>' : ''}
+          ${r.egg ? '<button class="btn purple" data-act="room">📖 도감 · 둥지</button>' : ''}
           ${r.ghost ? '<button class="btn purple" data-act="br">⚔ 배틀룸</button>' : r.won && nextStage ? `<button class="btn" data-act="again" data-id="${nextStage.id}">다음: ${esc(nextStage.nameKo)} ▶</button>` : ''}
           ${!r.won && !r.ghost ? `<button class="btn" data-act="again" data-id="${stage.id}">다시 도전</button>` : ''}
           <button class="btn out" data-act="map">1장 지도</button></div>

@@ -1,69 +1,55 @@
+import '../proto.css'
 import { api } from '../api'
-import { closeModal, esc, modal, onAct, talk, toast } from '../ui/dom'
-import { FORM_KO, MOOD_COL, MOOD_KO, petImg, CAT_KO } from '../ui/sprites'
-import { getMe, go } from '../main'
+import { esc, onAct, toast } from '../ui/dom'
+import { anomalySprite, petImg, MOOD_COL } from '../ui/sprites'
+import { getMe, go, setChapterProgress } from '../main'
+import { stageBg } from '../ui/stageBg'
 
+/**
+ * Home = DOROBUS's 미니게임 tab, with 코덱스의 시험 as the featured card (prototype screen 1).
+ * The other cards stand for games DOROBUS already has.
+ */
 export async function hubScreen(body: HTMLElement): Promise<void> {
   const me = getMe()!
-  const [chapters, eggs, qs] = await Promise.all([api.chapters(), api.eggs(), me.unlocked.quests ? api.quests() : Promise.resolve(null)])
+  const [chapters, stages] = await Promise.all([api.chapters(), api.stages(1)])
   const p = me.partner!
   const ch1 = chapters[0]
-  const ready = eggs.filter((e) => e.ready).length
-  const tip = me.today.rewardedBattles >= 10 || me.today.cellsEarned >= 60
-    ? talk('naty', '오늘 정말 많이 했어! 이제 쉬었다가 내일 또 만나자. (오늘 보상은 모두 받았어)')
-    : p.mood === 'sad' ? talk('zero', `${p.nickname}가 배고파 보여. 마이룸에서 먹이를 주면 기분이 좋아질 거야.`)
-    : ready ? talk('naty', '알이 흔들려! 마이룸에서 눌러 봐!')
-    : talk('codex', ch1.cleared < ch1.total ? `다음 시험이 기다린다, ${me.nickname}.` : '1장을 모두 통과했군. 배틀룸이 열렸다.')
-  const pct = p.xpToNext ? Math.round((p.xp / p.xpToNext) * 100) : 100
-  const growth = p.level < 4 ? 'Lv 4에 꼬마로 성장' : p.level < 7 ? 'Lv 7에 어른으로 성장' : p.level < 10 ? 'Lv 10에 빛나는 모습' : '최고 레벨!'
-  const questReady = qs ? qs.quests.filter((x) => !x.claimed && x.progress >= x.target).length : 0
-  const dock = (act: string, ic: string, label: string, opts: { off?: boolean; badge?: number; hint?: string } = {}) =>
-    `<button class="dock-btn" data-act="${act}" ${opts.off ? `disabled title="${esc(opts.hint ?? '')}"` : ''}><span class="ic">${opts.off ? '🔒' : ic}</span><span>${label}</span>${opts.badge ? `<u>${opts.badge}</u>` : ''}</button>`
-  body.innerHTML = `<div class="hub2">
-    <div class="hub-scene">
-      <div class="hub-card">
-        <div class="row between"><b class="nm">${esc(p.nickname)}</b><span class="tag">Lv.${p.level} ${FORM_KO[p.form]}</span></div>
-        <div class="small"><span class="tag cat-${p.type}">${CAT_KO[p.type]} 타입</span> <i class="mood-dot" style="background:${MOOD_COL[p.mood]}"></i>${MOOD_KO[p.mood]}</div>
-        <div class="bar xp"><i style="width:${pct}%"></i></div>
-        <div class="small mute">경험치 ${p.xp} / ${p.xpToNext || 'MAX'} · ${growth}</div>
-      </div>
-      <div class="hub-pet"><div class="shadow"></div><div class="pet-wrap">${petImg(p.speciesId, p.form)}</div></div>
-      <div class="hub-tip">${tip}</div>
-      <button class="hub-start" data-act="map"><span class="ic">🗺</span><span><b>코덱스의 시험 · 1장</b><small>${esc(ch1.nameKo)} · 클리어 ${ch1.cleared} / ${ch1.total}</small></span><span class="go">▶</span></button>
-    </div>
-    <nav class="dock">
-      ${dock('room', '🏠', '마이룸', { off: !me.unlocked.myRoom, badge: ready, hint: '1스테이지 클리어 후' })}
-      ${dock('shop', '🛍', '상점', { off: !me.unlocked.shop, hint: '1스테이지 클리어 후' })}
-      ${qs ? dock('quests', '📜', '퀘스트', { badge: questReady }) : ''}
-      ${dock('today', '📅', '오늘')}
-      ${dock('report', '📈', '리포트')}
-      ${dock('battleRoom', '⚔', '배틀룸', { off: !me.battleRoomUnlocked, hint: '1장 보스를 깨면 열려요' })}
-    </nav></div>`
+  setChapterProgress(ch1.cleared)
+  const next = stages.find((s) => !s.locked && !s.firstCleared) ?? null
+  const shown = next ?? stages[stages.length - 1]
+  let filter = 'all'
 
-  const questsHtml = () => qs ? `<h2>📜 오늘의 퀘스트</h2><p class="small mute">완료마다 ${qs.reward}셀 · 도장 ${qs.stamps} / ${qs.stampsNeeded} → 주간 알</p>
-    ${qs.quests.map((x) => `<div class="rw"><span>${x.claimed ? '✅' : x.progress >= x.target ? '🎁' : '⬜'} ${esc(x.textKo)} <span class="small mute">${x.progress} / ${x.target}</span></span>
-      ${x.claimed ? '<span class="small mute">받음</span>' : `<button class="btn sm ${x.progress >= x.target ? 'green' : 'out'}" data-act="quest" data-id="${x.id}" ${x.progress >= x.target ? '' : 'disabled'}>받기</button>`}</div>`).join('')}` : ''
-  const todayHtml = `<h2>📅 오늘</h2><p class="small mute">매일 0시(KST) 초기화</p>
-    <div class="rw"><span>보상 배틀</span><b>${me.today.rewardedBattles} / 10</b></div>
-    <div class="rw"><span>받은 셀</span><b>${me.today.cellsEarned} / 60</b></div>
-    <div class="rw"><span>오늘 첫 클리어 보너스</span><b>${me.today.firstClearBonusAvailable ? '+5셀 대기 중 🎁' : '받음 ✓'}</b></div>
-    ${me.nestSlots ? `<div class="rw"><span>둥지</span><b>${eggs.filter((e) => e.nestSlot !== null).length} / ${me.nestSlots} 칸 사용</b></div>` : ''}`
-  const popup = (html: string) => {
-    const m = modal(`${html}<div class="row end" style="margin-top:14px"><button class="btn out" data-act="close">닫기</button></div>`)
-    onAct(m, {
-      close: () => closeModal(),
-      quest: async (el) => {
-        const r = await api.claimQuest(el.dataset.id!)
-        closeModal()
-        toast(`퀘스트 완료! ${r.cellsMailed}셀이 우편함으로${r.stamp ? ' · 도장 +1' : ''}${r.weeklyEgg ? ' · 주간 알 획득! 🥚' : ''}`)
-        go('hub')
-      },
-    })
+  const draw = () => {
+    const show = (k: string) => filter === 'all' || filter === k
+    body.innerHTML = `<div class="pv mg">
+    <div class="band"><div class="wrap"><h1>미니게임</h1><p>짧고 재미있는 게임으로 실력을 키워보세요.</p></div></div>
+    <div class="wrap mg-page">
+      <div class="mg-tools"><div class="pv-chips">${[['all', '전체'], ['story', '스토리'], ['typing', '타자']].map(([k, ko]) => `<button class="${filter === k ? 'on' : ''}" data-act="filter" data-k="${k}">${ko}</button>`).join('')}</div>
+        <label class="mg-search"><input placeholder="게임 검색" aria-label="게임 검색"><span>🔍</span></label></div>
+      <div class="mg-grid">
+      ${show('story') ? `<article class="mg-card feat">
+        <div class="mg-thumb" id="heroBg"><span class="mg-new">NEW</span>
+          <div class="mg-pet pv-halo" style="--mc:${MOOD_COL[p.mood] ?? '#86EFAC'}">${petImg(p.speciesId, p.form)}</div>
+          <div class="mg-vs">VS</div><div class="mg-an ${shown.isBoss ? 'boss' : ''}">${anomalySprite(shown.id, shown.isBoss)}</div></div>
+        <div class="mg-meta"><b>스토리 배틀</b> | 1장 ${esc(ch1.nameKo)} | 약 3분</div>
+        <h3>코덱스의 시험</h3>
+        <p>도로랜드 신입사원이 되어, 나의 펫과 함께 코덱스의 시험을 풀어나가요. 알을 모아 펫을 키워요!</p>
+        <div class="mg-foot"><span>1장 ${ch1.cleared} / ${ch1.total} · ${esc(p.nickname)} Lv.${p.level}</span>${me.today.firstClearBonusAvailable ? '<span class="pv-bonus">🎁 오늘 첫 클리어 +5셀</span>' : '<span class="pv-bonus off">오늘 보너스 받음</span>'}</div>
+        <button class="pv-btn w" data-act="play">${ch1.cleared ? '이어하기' : '시작하기'}${next ? ` · ${esc(next.nameKo)}` : ''}</button></article>` : ''}
+      ${show('typing') ? `<article class="mg-card">
+        <div class="mg-thumb ph"><span class="mg-ev">🏆 이벤트</span>[ DOROBUS 썸네일 ]</div>
+        <div class="mg-meta"><b>타자</b> | 쉬움 | 60초</div><h3>리코의 타자 연습</h3>
+        <div class="mg-event"><b>🏆 도로버스 타자왕 대회</b><div class="pv-kv"><span>산성비 보통 · 한글</span><span>종료까지 <b>11시간</b></span></div><div class="pv-kv"><span>내 순위</span><b>기록 없음</b></div></div>
+        <button class="pv-btn w" data-act="other">플레이하기</button></article>` : ''}
+      </div>
+      <p class="pv-mute mg-note">코덱스의 시험은 DOROBUS 미니게임 탭에 들어가는 새 게임이에요. 다른 카드는 DOROBUS에 이미 있는 게임 자리예요.</p>
+    </div></div>`
+    void stageBg(shown.id).then((u) => { const el = body.querySelector<HTMLElement>('#heroBg'); if (u && el) { el.style.backgroundImage = `url("${u}")`; el.classList.add('img') } })
   }
+  draw()
   onAct(body, {
-    map: () => go('map'), room: () => go('room'), shop: () => go('shop'), report: () => go('report'),
-    battleRoom: () => go('battleroom'),
-    quests: () => popup(questsHtml()),
-    today: () => popup(todayHtml),
+    play: () => (next ? go('map', { stage: next.id }) : go('map')),
+    other: () => toast('DOROBUS에 이미 있는 게임이에요 (이 프로젝트에서는 생략)'),
+    filter: (el) => { filter = el.dataset.k!; draw() },
   })
 }

@@ -1,6 +1,6 @@
 /**
  * Pixel sprites drawn in code (SVG rects), same method as the midterm prototype.
- * Pets are Wam's art, pixelated to 64x64 PNGs in public/art/px (see scripts/pixelate.py).
+ * Pets are Wam's original vector art in public/art/svg (pixel versions stay in public/art/px, unused).
  */
 import type { PetForm, Rarity } from '../types'
 
@@ -59,12 +59,12 @@ const ANOMALY_COL: Record<string, [string, string]> = {
   c1s1: ['#64748b', '#cbd5e1'], c1s2: ['#0284c7', '#bae6fd'], c1s3: ['#b45309', '#fcd34d'], c1s4: ['#15803d', '#bbf7d0'],
   c1s5: ['#7c3aed', '#ddd6fe'], c1s6: ['#0f766e', '#99f6e4'],
 }
-// stages with drawn enemy art (public/art/svg -> pixelated into public/art/px, same pipeline as the pets)
+// stages with drawn enemy art (public/art/svg, the original vector drawings)
 const ENEMY_ART = new Set(['c1s1', 'c1s2', 'c1s3', 'c1s4', 'c1s5', 'c1s6', 'c1s7'])
 
 export function anomalySprite(stageId: string, boss: boolean, cls = ''): string {
   if (ENEMY_ART.has(stageId)) {
-    return `<img class="pet enemy ${boss ? 'boss' : ''} ${cls}" src="/art/px/enemy_${stageId}.png" alt="" draggable="false">`
+    return `<img class="pet enemy ${boss ? 'boss' : ''} ${cls}" src="/art/svg/enemy_${stageId}.svg" alt="" draggable="false">`
   }
   // stages without art yet (later chapters) keep the code-drawn placeholder
   if (boss) return spr(SHADOW, { K: '#111827', R: '#ef4444' }, cls)
@@ -72,15 +72,10 @@ export function anomalySprite(stageId: string, boss: boolean, cls = ''): string 
   return spr(ANOMALY, { G: g, H: h, R: '#ef4444', W: '#fff', K: '#111827' }, cls)
 }
 
-/* ---------- scenery ---------- */
-const TREE = ['...ll...', '..llll..', '.llllll.', 'llllllll', '.llllll.', '...SS...', '...SS...']
-export const treeSprite = () => spr(TREE, { l: '#16a34a', S: '#a16207' })
-const BOWL = ['.OOOOOO.', 'OyyyyyyO', '.OyyyyO.', '..OOOO..']
-export const bowlSprite = () => spr(BOWL, { O: '#7c2d12', y: '#f59e0b' })
-
-/* ---------- pets: Wam's art, pixelated ---------- */
+/* ---------- pets: Wam's original vector art (public/art/svg, all 15 species). Level 10 uses the animated shining file. ---------- */
+const petSrc = (speciesId: string, form: PetForm) => `/art/svg/pet_${speciesId}_${form === 'shining' ? 'shining_anim' : form}.svg`
 export const petImg = (speciesId: string, form: PetForm, cls = '') =>
-  `<img class="pet ${cls}" src="/art/px/pet_${speciesId}_${form}.png" alt="" draggable="false">`
+  `<img class="pet ${cls}" src="${petSrc(speciesId, form)}" alt="" draggable="false">`
 export const MOOD_COL: Record<string, string> = { calm: '#7DD3FC', curious: '#86EFAC', tense: '#FDE047', sad: '#C4B5FD', harmony: '#FFFFFF' }
 export const MOOD_KO: Record<string, string> = { calm: '편안해요', curious: '궁금해요', tense: '긴장했어요', sad: '시무룩해요', harmony: '조화로워요' }
 export const FORM_KO: Record<PetForm, string> = { baby: '아기', junior: '꼬마', adult: '어른', shining: '빛나는' }

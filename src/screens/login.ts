@@ -9,9 +9,9 @@ export async function loginScreen(body: HTMLElement): Promise<void> {
       <div class="left"><div>
         <div class="logo-big">코덱스의 시험<small>CODEX'S TRIAL · DOROLAND</small></div>
         <div class="title-pets">
-          <div><img class="pet" src="/art/px/pet_cat_baby.png" alt=""></div>
-          <div><img class="pet" src="/art/px/pet_dog_baby.png" alt=""></div>
-          <div><img class="pet" src="/art/px/pet_rabbit_baby.png" alt=""></div>
+          <div><img class="pet" src="/art/svg/pet_cat_baby.svg" alt=""></div>
+          <div><img class="pet" src="/art/svg/pet_dog_baby.svg" alt=""></div>
+          <div><img class="pet" src="/art/svg/pet_rabbit_baby.svg" alt=""></div>
         </div>
       </div></div>
       <div class="right"><form class="box login" id="f">

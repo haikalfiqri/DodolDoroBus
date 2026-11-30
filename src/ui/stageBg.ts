@@ -12,7 +12,7 @@ const probe = (u: string) => new Promise<boolean>((ok) => { const i = new Image(
 
 // 7 stages share the 4 act pictures (hovering a stage in another act swipes to that act's scene)
 const ACT = ['act1', 'act1', 'act2', 'act2', 'act3', 'act3', 'act4']
-const alias = (id: string) => { const m = /^c1s(\d+)(_battle)?$/.exec(id); return m && ACT[+m[1] - 1] ? ACT[+m[1] - 1] + (m[2] ?? '') : id }
+const alias = (id: string) => { const m = /^c1s(\d+)(_battle(?:_wide)?)?$/.exec(id); return m && ACT[+m[1] - 1] ? ACT[+m[1] - 1] + (m[2] ?? '') : id }
 
 export function stageBg(raw: string): Promise<string | null> {
   const id = alias(raw)
@@ -79,5 +79,12 @@ export async function paintScene(scene: HTMLElement, id: string): Promise<void> 
   scene.classList.toggle('baked', !!bat)   // battle pictures have the two platforms drawn in
   const el = document.createElement('div')
   el.className = 'scene-bg'; el.style.backgroundImage = `url("${url}")`
+  scene.style.setProperty('--bg', `url("${url}")`)   // blurred fill behind the whole-picture view (theme.css)
   scene.classList.add('hasbg'); scene.prepend(el)
+  // 4.2:1 version (<act>_battle_wide.png) shown while the question panel is open (theme.css)
+  const wide = bat ? await stageBg(`${id}_battle_wide`) : null
+  if (!wide || !scene.isConnected) return
+  const w = document.createElement('div')
+  w.className = 'scene-bg wide'; w.style.backgroundImage = `url("${wide}")`
+  scene.classList.add('haswide'); el.after(w)
 }
