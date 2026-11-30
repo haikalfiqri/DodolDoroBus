@@ -6,7 +6,7 @@ import express, { type Request, type Response, type NextFunction } from 'express
 import { pool, q, one, tx, kstDay, fail, HttpError } from './db.js'
 import { needLogin, needAdmin, setSession, checkPassword, hashPassword } from './auth.js'
 import {
-  content, resetContent, student, limits, petsOf, petList, toPet, clearedSet, addXp, placeEgg, toEgg, changeCells, pick,
+  content, resetContent, student, limits, petsOf, petList, toPet, clearedSet, addXp, placeEgg, giveEgg, toEgg, changeCells, pick, formOf, speciesOf,
   type EggRow, type PetRow,
 } from './game.js'
 import * as battle from './battle.js'
@@ -171,6 +171,25 @@ async function eggList(studentId: number): Promise<T.Egg[]> {
   return (await q<EggRow>(pool, 'SELECT * FROM eggs WHERE student_id=$1 AND hatched_at IS NULL ORDER BY nest_slot NULLS LAST, id', [studentId])).map((e) => toEgg(c, e))
 }
 r.get('/eggs', async (req, res) => { res.json(await eggList(id(req))) })
+/* 가방 (bag): every egg ever received — source (stage / drop / admin…), date, and what it hatched into */
+r.get('/eggs/history', async (req, res) => {
+  const c = await content()
+  const rows = await q(pool, `SELECT e.id, e.rarity_id, e.source, e.source_ref, e.warmth, e.nest_slot, e.created_at, e.hatched_at, e.became_snack,
+      p.species_id AS pet_species, p.nickname AS pet_nickname, ps.name_ko AS pet_species_ko
+    FROM eggs e LEFT JOIN pets p ON p.id = e.hatched_pet_id LEFT JOIN pet_species ps ON ps.id = p.species_id
+    WHERE e.student_id = $1 ORDER BY e.created_at DESC, e.id DESC LIMIT 300`, [id(req)])
+  res.json(rows.map((e) => {
+    const st = c.stages.find((s) => s.id === e.source_ref)
+    const need = c.hatchNeed[e.rarity_id as T.Rarity]
+    return {
+      id: e.id, rarity: e.rarity_id, source: e.source, receivedAt: e.created_at,
+      stage: st ? { id: st.id, label: `${st.chapter_id}장 ${st.is_boss ? '보스' : st.ord + '스테이지'}`, nameKo: st.name_ko } : null,
+      hatched: !!e.hatched_at, hatchedAt: e.hatched_at, becameSnack: e.became_snack,
+      pet: e.pet_species ? { speciesId: e.pet_species, nickname: e.pet_nickname, speciesKo: e.pet_species_ko } : null,
+      warmth: Math.min(e.warmth, need), warmthNeeded: need, ready: !e.hatched_at && e.warmth >= need, nestSlot: e.nest_slot,
+    }
+  }))
+})
 r.post('/eggs/:id/nest', async (req, res) => {
   await tx(async (db) => {
     const s = await student(db, id(req), true)
@@ -449,6 +468,114 @@ a.put('/settings/shop/:id', async (req, res) => {
   const row = await one(pool, 'UPDATE shop_items SET price=$2 WHERE id=$1 RETURNING id', [req.params.id, price])
   if (!row) fail(404, 'no item')
   res.json({ ok: true })
+})
+/* ---------- admin: student tools (for testing) — eggs, pets (도감), story progress, mythic pity ---------- */
+const intIn = (v: unknown, lo: number, hi: number, msg: string) => { const n = Number(v); if (!Number.isInteger(n) || n < lo || n > hi) fail(400, msg); return n }
+async function studentDetail(sid: number) {
+  const c = await content()
+  const s = await student(pool, sid)
+  const [pets, eggs, prog] = await Promise.all([
+    q<PetRow>(pool, 'SELECT * FROM pets WHERE student_id=$1 ORDER BY is_partner DESC, id', [sid]),
+    q<EggRow>(pool, 'SELECT * FROM eggs WHERE student_id=$1 AND hatched_at IS NULL ORDER BY nest_slot NULLS LAST, id', [sid]),
+    q(pool, 'SELECT stage_id, best_stars, clears FROM stage_progress WHERE student_id=$1', [sid]),
+  ])
+  return {
+    id: s.id, username: s.username, nickname: s.nickname, cells: s.cells, onboarded: !!s.onboarded_at, unlocks: s.unlocks,
+    nestSlots: s.nest_slots, mythicPity: s.mythic_pity, battleRoom: !!s.battle_room_unlocked_at,
+    stages: c.stages.filter((st) => st.chapter_id === 1).map((st) => {
+      const p = prog.find((x) => x.stage_id === st.id)
+      return { id: st.id, ord: st.ord, nameKo: st.name_ko, isBoss: st.is_boss, stars: p?.best_stars ?? 0, clears: p?.clears ?? 0 }
+    }),
+    pets: pets.map((p) => ({ id: p.id, speciesId: p.species_id, nickname: p.nickname, level: p.level, form: formOf(p.level), isPartner: p.is_partner })),
+    eggs: eggs.map((e) => toEgg(c, e)),
+    species: [...c.species].sort((x, y) => c.rarityOrder.indexOf(x.rarity_id) - c.rarityOrder.indexOf(y.rarity_id))
+      .map((sp) => ({ id: sp.id, nameKo: sp.name_ko, rarity: sp.rarity_id })),
+  }
+}
+a.get('/students', async (req, res) => {
+  const search = String(req.query.search ?? '').trim()
+  res.json(await q(pool, `SELECT s.id, s.username, s.nickname, s.cells, s.onboarded_at IS NOT NULL AS onboarded,
+      (SELECT count(*)::int FROM stage_progress sp WHERE sp.student_id = s.id) AS stages,
+      (SELECT count(DISTINCT p.species_id)::int FROM pets p WHERE p.student_id = s.id) AS species
+    FROM students s WHERE s.role = 'STUDENT' AND ($1 = '' OR s.username ILIKE '%' || $1 || '%' OR s.nickname ILIKE '%' || $1 || '%')
+    ORDER BY s.id LIMIT 100`, [search]))
+})
+a.get('/students/:id', async (req, res) => { res.json(await studentDetail(num(req.params.id))) })
+// give eggs (optionally already warm, so they can be hatched right away)
+a.post('/students/:id/eggs', async (req, res) => {
+  const sid = num(req.params.id), c = await content()
+  const rarity = String(req.body?.rarity) as T.Rarity
+  if (!c.rarityOrder.includes(rarity)) fail(400, '알 등급을 골라 주세요')
+  const count = intIn(req.body?.count ?? 1, 1, 20, '알은 한 번에 1~20개')
+  await tx(async (db) => {
+    const s = await student(db, sid, true)
+    for (let i = 0; i < count; i++) {
+      const e = await giveEgg(db, s, rarity, 'ADMIN', 'admin')
+      if (req.body?.ready) await db.query('UPDATE eggs SET warmth=$2 WHERE id=$1', [e.id, c.hatchNeed[rarity]])
+    }
+  })
+  res.json(await studentDetail(sid))
+})
+// give pets directly: one species, or 'ALL' = every species not owned yet (opens the whole 도감)
+a.post('/students/:id/pets', async (req, res) => {
+  const sid = num(req.params.id), c = await content()
+  const all = req.body?.speciesId === 'ALL'
+  const level = intIn(req.body?.level ?? 1, 1, 10, '레벨은 1~10')
+  const want = all ? c.species.map((x) => x.id) : [String(req.body?.speciesId)]
+  if (!all && !c.species.some((x) => x.id === want[0])) fail(400, '펫 종류를 골라 주세요')
+  await tx(async (db) => {
+    const s = await student(db, sid, true)
+    if (!s.onboarded_at) fail(409, '아직 첫 알을 부화하지 않은 학생이에요. 온보딩을 먼저 끝내야 해요')
+    const owned = new Set((await q(db, 'SELECT species_id FROM pets WHERE student_id=$1', [sid])).map((r) => r.species_id))
+    let hasPartner = !!(await one(db, 'SELECT 1 FROM pets WHERE student_id=$1 AND is_partner', [sid]))
+    for (const spId of want) {
+      if (all && owned.has(spId)) continue
+      await db.query('INSERT INTO pets (student_id, species_id, nickname, level, is_partner, born_on) VALUES ($1,$2,$3,$4,$5,$6)',
+        [sid, spId, speciesOf(c, spId).name_ko.slice(0, 8), level, !hasPartner, kstDay()])
+      hasPartner = true
+    }
+  })
+  res.json(await studentDetail(sid))
+})
+// change a pet's level (= its form: 1 baby, 4 junior, 7 adult, 10 shining)
+a.put('/students/:id/pets/:petId', async (req, res) => {
+  const sid = num(req.params.id)
+  const level = intIn(req.body?.level, 1, 10, '레벨은 1~10')
+  if (!(await one(pool, 'UPDATE pets SET level=$3, xp=0 WHERE id=$2 AND student_id=$1 RETURNING id', [sid, num(req.params.petId), level]))) fail(404, 'no pet')
+  res.json(await studentDetail(sid))
+})
+// story progress: Chapter 1 cleared up to stage `upTo` (0 = reset, 7 = boss). Unlocks follow the same table as a real clear.
+a.put('/students/:id/progress', async (req, res) => {
+  const sid = num(req.params.id), c = await content()
+  const upTo = intIn(req.body?.upTo, 0, 7, '0~7 스테이지'), stars = intIn(req.body?.stars ?? 3, 1, 3, '별은 1~3')
+  const ch1 = c.stages.filter((st) => st.chapter_id === 1)
+  const done = ch1.filter((st) => st.ord <= upTo).map((st) => st.id)
+  const undone = ch1.filter((st) => st.ord > upTo).map((st) => st.id)
+  await tx(async (db) => {
+    const s = await student(db, sid, true)
+    if (!s.onboarded_at) fail(409, '아직 첫 알을 부화하지 않은 학생이에요. 온보딩을 먼저 끝내야 해요')
+    await db.query('DELETE FROM stage_progress WHERE student_id=$1 AND stage_id = ANY($2)', [sid, undone])
+    for (const stId of done) await db.query(`INSERT INTO stage_progress (student_id, stage_id, best_stars) VALUES ($1,$2,$3)
+      ON CONFLICT (student_id, stage_id) DO UPDATE SET best_stars = EXCLUDED.best_stars`, [sid, stId, stars])
+    const unlocks = [...new Set(done.flatMap((stId) => battle.UNLOCKS[stId]?.add ?? []))]
+    const boss = done.includes('c1s7')
+    const nest = boss ? Math.max(s.nest_slots, 2) : 1
+    await db.query(`UPDATE students SET unlocks=$2, nest_slots=$3,
+      battle_room_unlocked_at = CASE WHEN $4 THEN COALESCE(battle_room_unlocked_at, now()) ELSE NULL END WHERE id=$1`, [sid, unlocks, nest, boss])
+    // nest closed or smaller -> those eggs go back to the box; nest open -> box eggs fill the free slots
+    await db.query('UPDATE eggs SET nest_slot=NULL WHERE student_id=$1 AND hatched_at IS NULL AND nest_slot IS NOT NULL AND ($2 OR nest_slot >= $3)',
+      [sid, !unlocks.includes('nest'), nest])
+    s.unlocks = unlocks; s.nest_slots = nest
+    for (const e of await q(db, 'SELECT id FROM eggs WHERE student_id=$1 AND hatched_at IS NULL AND nest_slot IS NULL ORDER BY id', [sid])) await placeEgg(db, s, e.id)
+  })
+  res.json(await studentDetail(sid))
+})
+// Codex's favour (mythic pity) counter, to test the 50-clear guarantee
+a.put('/students/:id/pity', async (req, res) => {
+  const sid = num(req.params.id)
+  const v = intIn(req.body?.value, 0, 49, '0~49')
+  if (!(await one(pool, 'UPDATE students SET mythic_pity=$2 WHERE id=$1 RETURNING id', [sid, v]))) fail(404, 'no student')
+  res.json(await studentDetail(sid))
 })
 r.use('/admin', a)
 

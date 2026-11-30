@@ -253,7 +253,7 @@ export async function hint(studentId: number, battleId: string): Promise<T.HintR
   })
 }
 
-const UNLOCKS: Record<string, { add: string[]; ko: string[] }> = {
+export const UNLOCKS: Record<string, { add: string[]; ko: string[] }> = {
   c1s1: { add: ['room'], ko: ['🏠 마이룸이 열렸어요', '🛍 자일로 상점이 열렸어요'] },
   c1s2: { add: ['quests', 'hint'], ko: ['🔎 리코의 분석 (힌트)이 열렸어요'] },
   c1s3: { add: ['nest'], ko: ['🪺 둥지가 열렸어요: 맞힌 문제가 알을 따뜻하게 해요'] },
@@ -336,13 +336,11 @@ export async function finish(studentId: number, battleId: string): Promise<T.Fin
         }
       }
       if (st.egg_slot) {
-        if (first) {
-          const rar = c.firstEggs.find((x) => x.chapter_id === st.chapter_id && x.slot === st.egg_slot)?.rarity_id
-          if (rar) {
-            const e = await giveEgg(db, s, rar, 'STORY', st.id)
-            res.egg = { id: e.id, rarity: rar, source: 'STORY', inNest: e.inNest }
-            res.eggNoteKo = '첫 클리어 보상 (확정)'
-          }
+        const firstEgg = c.firstEggs.find((x) => x.chapter_id === st.chapter_id && x.slot === st.egg_slot)?.rarity_id
+        if (first && firstEgg) {
+          const e = await giveEgg(db, s, firstEgg, 'STORY', st.id)
+          res.egg = { id: e.id, rarity: firstEgg, source: 'STORY', inNest: e.inNest }
+          res.eggNoteKo = '첫 클리어 보상 (확정)'
         } else if (rewarded && stars >= 2) {
           // replay roll: walk mythic -> common adding percents; boss rolls feed Codex's favour (pity, 50)
           const rows = c.drops.filter((x) => x.chapter_id === st.chapter_id && x.slot === st.egg_slot)

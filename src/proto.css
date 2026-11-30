@@ -235,3 +235,21 @@
 .pv-pair h4 small { display: none; } /* "매일 초기화" doesn't fit the narrow column */
 .pv-pair .pv-note { font-size: 11px; padding: 6px 8px; }
 .pv-pair .pv-btn.w { font-size: 13px; }
+
+/* ---------- 가방 (bag): every egg received ---------- */
+.bag-sum { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 14px; }
+.bag-r { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid var(--p-line); border-left: 4px solid var(--rc); border-radius: 12px; padding: 8px 12px; }
+.bag-r b { display: block; font: 400 22px var(--p-disp); line-height: 1; color: var(--p-ink); }
+.bag-r small { font-size: 11px; color: var(--p-mute); }
+.bag-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 10px; }
+.bag-card { display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid var(--p-line); border-left: 4px solid var(--rc); border-radius: 14px; padding: 10px 14px; }
+.bag-card.done { background: #fbfcfe; }
+.bag-card .pv-btn { flex: none; }
+.bag-egg { width: 40px; height: 46px; }
+.bag-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.bag-top small { margin-left: auto; font-size: 11px; }
+.bag-src { font-size: 12px; color: var(--p-ink); margin: 2px 0 4px; }
+.bag-pet { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.bag-pet i { width: 28px; height: 28px; flex: none; }
+.bag-empty { text-align: center; padding: 28px; }
+@media (max-width: 760px) { .bag-sum { grid-template-columns: repeat(3, 1fr); } .bag-list { grid-template-columns: 1fr; } }

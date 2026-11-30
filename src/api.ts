@@ -16,6 +16,21 @@ async function http<R>(method: string, path: string, body?: unknown): Promise<R>
   return data as R
 }
 
+export interface BagEgg {
+  id: number; rarity: T.Rarity; source: T.EggSource; receivedAt: string
+  stage: { id: string; label: string; nameKo: string } | null
+  hatched: boolean; hatchedAt: string | null; becameSnack: boolean
+  pet: { speciesId: string; nickname: string; speciesKo: string } | null
+  warmth: number; warmthNeeded: number; ready: boolean; nestSlot: number | null
+}
+export interface AdminStudentRow { id: number; username: string; nickname: string; cells: number; onboarded: boolean; stages: number; species: number }
+export interface AdminStudent {
+  id: number; username: string; nickname: string; cells: number; onboarded: boolean; unlocks: string[]; nestSlots: number; mythicPity: number; battleRoom: boolean
+  stages: { id: string; ord: number; nameKo: string; isBoss: boolean; stars: number; clears: number }[]
+  pets: { id: number; speciesId: string; nickname: string; level: number; form: T.PetForm; isPartner: boolean }[]
+  eggs: T.Egg[]
+  species: { id: string; nameKo: string; rarity: T.Rarity }[]
+}
 export interface AdminQuestion {
   id: string; category_id: string; difficulty: string; mission_type_id: string; prompt: string; payload: any; answer: any
   explanation: string; status: 'draft' | 'approved' | 'hidden'; created_by: string; reports: number; accuracy: number | null; answered: number
@@ -48,6 +63,7 @@ export const api = {
   feed: (petId: number) => http<{ pet: T.Pet; cells: number }>('POST', `/pets/${petId}/feed`),
 
   eggs: () => http<T.Egg[]>('GET', '/eggs'),
+  eggHistory: () => http<BagEgg[]>('GET', '/eggs/history'),
   moveEggToNest: (eggId: number) => http<T.Egg[]>('POST', `/eggs/${eggId}/nest`),
   hatch: (eggId: number) => http<T.HatchRes>('POST', `/eggs/${eggId}/hatch`),
   dex: () => http<T.DexEntry[]>('GET', '/dex'),
@@ -83,5 +99,13 @@ export const api = {
     setFirstEgg: (slot: string, rarity: string) => http('PUT', '/admin/settings/first-egg', { slot, rarity }),
     setDrop: (slot: string, rarity: string, percent: number) => http('PUT', '/admin/settings/drop', { slot, rarity, percent }),
     setPrice: (id: string, price: number) => http('PUT', `/admin/settings/shop/${id}`, { price }),
+    // student tools (testing): eggs, pets / 도감, story progress, mythic pity
+    students: (search: string) => http<AdminStudentRow[]>('GET', '/admin/students?' + new URLSearchParams({ search })),
+    student: (id: number) => http<AdminStudent>('GET', `/admin/students/${id}`),
+    giveEggs: (id: number, rarity: string, count: number, ready: boolean) => http<AdminStudent>('POST', `/admin/students/${id}/eggs`, { rarity, count, ready }),
+    givePets: (id: number, speciesId: string, level: number) => http<AdminStudent>('POST', `/admin/students/${id}/pets`, { speciesId, level }),
+    setPetLevel: (id: number, petId: number, level: number) => http<AdminStudent>('PUT', `/admin/students/${id}/pets/${petId}`, { level }),
+    setProgress: (id: number, upTo: number, stars: number) => http<AdminStudent>('PUT', `/admin/students/${id}/progress`, { upTo, stars }),
+    setPity: (id: number, value: number) => http<AdminStudent>('PUT', `/admin/students/${id}/pity`, { value }),
   },
 }

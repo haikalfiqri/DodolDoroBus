@@ -139,7 +139,7 @@ export async function mapScreen(body: HTMLElement, params: Record<string, string
       <div class="pv-kv"><span>미션</span><span>${s.missionTypes.map((t) => `<span class="pv-tag">${TYPE_KO[t]}</span>`).join(' ')}</span></div>
       <div class="pv-kv"><span>난이도 · 내 최고 기록</span><b>${DIFF_KO[s.difficulty] ?? s.difficulty} · <span class="pv-stars">${stars(s.bestStars)}</span></b></div>
       <div class="pv-kv"><span>첫 클리어 보상</span><b>${s.firstCleared ? '받았어요 ✓' : s.firstClearEgg ? `${RARITY_KO[s.firstClearEgg]} 알 확정 🥚 + 셀 + XP` : '셀 + XP'}</b></div>
-      ${s.eggSlot && s.firstCleared && s.dropRates ? `<div class="pv-drops"><b>🎲 다시 깨기 드롭 확률</b> <small class="pv-mute">(★★ 이상, 보상 받는 클리어)</small>
+      ${s.eggSlot && s.dropRates && (s.firstCleared || !s.firstClearEgg) ? `<div class="pv-drops"><b>🎲 ${s.firstCleared ? '다시 깨기 ' : ''}알 드롭 확률</b> <small class="pv-mute">(★★ 이상, 보상 받는 클리어)</small>
         ${s.dropRates.map((d) => `<div class="pv-drop"><span class="pv-tag rt" style="background:${RARITY_COL[d.rarity]}">${RARITY_KO[d.rarity]}</span><div class="pv-bar"><i style="width:${Math.min(100, d.percent * 2)}%;background:${RARITY_COL[d.rarity]}"></i></div><b>${d.percent}%</b></div>`).join('')}
         <div class="pv-drop"><span class="pv-mute">알 없음</span><div class="pv-bar"><i style="width:${Math.min(100, (100 - tot) * 2)}%;background:#cbd5e1"></i></div><b>${100 - tot}%</b></div>
         ${s.isBoss ? `<div class="pv-note">🔮 코덱스의 호의 <b>${me.mythicPity} / 50</b> · 신화 없이 보스를 50번 깨면 신화 알 확정</div>` : ''}</div>` : ''}

@@ -11,6 +11,7 @@ import { hubScreen } from './screens/hub'
 import { mapScreen } from './screens/map'
 import { battleScreen } from './screens/battle'
 import { roomScreen } from './screens/room'
+import { bagScreen } from './screens/bag'
 import { mailScreen, shopScreen, reportScreen } from './screens/economy'
 import { adminScreen } from './screens/admin'
 import { battleRoomScreen } from './screens/battleroom'
@@ -25,6 +26,7 @@ const SCREENS: Record<string, { fn: Screen; bar: boolean; flush?: boolean }> = {
   map: { fn: mapScreen, bar: true },
   battle: { fn: battleScreen, bar: false, flush: true },
   room: { fn: roomScreen, bar: true },
+  bag: { fn: bagScreen, bar: true },
   mail: { fn: mailScreen, bar: true },
   shop: { fn: shopScreen, bar: true },
   report: { fn: reportScreen, bar: true },
@@ -40,7 +42,7 @@ const BAND: Record<string, [string, string]> = {
   admin: ['관리자 · 코덱스의 시험', '문제 · 신고 · 확률 · 설정을 코드 없이 관리해요.'],
 }
 /** Screens that show the game tab bar under the DOROBUS header. */
-const GAME_TABS: Record<string, Tab> = { map: 'map', room: 'room', shop: 'shop', report: 'report', battleroom: 'battleroom', mail: 'mail' }
+const GAME_TABS: Record<string, Tab> = { map: 'map', room: 'room', bag: 'bag', shop: 'shop', report: 'report', battleroom: 'battleroom', mail: 'mail' }
 let chapterCleared: number | null = null
 /** hub/map call this so the tab bar can show "1장 · x / 7" */
 export function setChapterProgress(n: number): void { chapterCleared = n; const t = document.querySelector('.pv-ttl small'); if (t) t.textContent = `1장 · ${n} / 7` }
@@ -80,6 +82,7 @@ function drawBar(): void {
           ${p ? `<div class="small"><i class="mood-dot" style="background:${MOOD_COL[p.mood]}"></i>${esc(p.nickname)} · Lv.${p.level}</div>` : ''}</div></div>
         ${student ? `<button role="menuitem" data-act="map">🗺 코덱스의 시험</button>
         <button role="menuitem" data-act="room" ${me.unlocked.myRoom ? '' : 'disabled'}>📖 도감</button>
+        <button role="menuitem" data-act="bag">🎒 가방</button>
         <button role="menuitem" data-act="mail">✉ 우편함 ${me.unclaimedMail ? `<span class="pm-badge">${me.unclaimedMail}</span>` : ''}</button>
         <button role="menuitem" data-act="shop" ${me.unlocked.shop ? '' : 'disabled'}>🛍 상점</button>
         <button role="menuitem" data-act="report">📊 리포트</button>` : '<button role="menuitem" data-act="home">🛠 관리자 페이지</button>'}
@@ -108,6 +111,7 @@ onAct(bar, {
   },
   mail: () => go('mail'),
   room: () => go('room'),
+  bag: () => go('bag'),
   shop: () => go('shop'),
   report: () => go('report'),
   sound: () => { sfx.toggle(); drawBar() },
