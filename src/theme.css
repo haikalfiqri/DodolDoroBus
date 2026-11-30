@@ -127,12 +127,8 @@ input.inp:focus, select.inp:focus, textarea.inp:focus { outline: 3px solid #bcd4
 .tab.on { background: var(--blueL); border-color: var(--blue); color: var(--blue2); }
 .letter { border: 0; border-radius: 12px; box-shadow: 0 30px 80px #000a; }
 
-/* ---------- pet art: original vector drawings (not pixelated) ----------
-   Pets without drawn art are an inline SVG outline (ui/silhouettes.ts), sized like the <img> pets. */
+/* ---------- pet art: original vector drawings (not pixelated) ---------- */
 img.pet { image-rendering: auto; }
-svg.pet { display: block; width: 100%; height: 100%; overflow: visible; }
-.scene .me svg.pet, .mg-pet svg.pet { animation: pvbob 2.2s ease-in-out infinite; }
-.pv-halo svg.pet { position: relative; }
 
 /* ---------- battle (full window), prototype layout ----------
    Question panel only appears once there is a question; it has a compact fixed height.

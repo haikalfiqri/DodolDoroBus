@@ -1,4 +1,3 @@
-import { silhouette } from './silhouettes'
 /**
  * Pixel sprites drawn in code (SVG rects), same method as the midterm prototype.
  * Pets are Wam's original vector art in public/art/svg (pixel versions stay in public/art/px, unused).
@@ -73,13 +72,10 @@ export function anomalySprite(stageId: string, boss: boolean, cls = ''): string 
   return spr(ANOMALY, { G: g, H: h, R: '#ef4444', W: '#fff', K: '#111827' }, cls)
 }
 
-/* ---------- pets: Wam's original vector art (public/art/svg). Level 10 uses the animated shining file. ----------
-   Species without drawn art yet (they can still hatch) show a shape outline from silhouettes.ts instead of a broken image.
-   When a species gets art, add it to HAS_ART. */
-const HAS_ART = new Set(['dog', 'cat', 'rabbit', 'fox'])
+/* ---------- pets: Wam's original vector art (public/art/svg, all 15 species). Level 10 uses the animated shining file. ---------- */
 const petSrc = (speciesId: string, form: PetForm) => `/art/svg/pet_${speciesId}_${form === 'shining' ? 'shining_anim' : form}.svg`
 export const petImg = (speciesId: string, form: PetForm, cls = '') =>
-  HAS_ART.has(speciesId) ? `<img class="pet ${cls}" src="${petSrc(speciesId, form)}" alt="" draggable="false">` : silhouette(speciesId, cls)
+  `<img class="pet ${cls}" src="${petSrc(speciesId, form)}" alt="" draggable="false">`
 export const MOOD_COL: Record<string, string> = { calm: '#7DD3FC', curious: '#86EFAC', tense: '#FDE047', sad: '#C4B5FD', harmony: '#FFFFFF' }
 export const MOOD_KO: Record<string, string> = { calm: '편안해요', curious: '궁금해요', tense: '긴장했어요', sad: '시무룩해요', harmony: '조화로워요' }
 export const FORM_KO: Record<PetForm, string> = { baby: '아기', junior: '꼬마', adult: '어른', shining: '빛나는' }
