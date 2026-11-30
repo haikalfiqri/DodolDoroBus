@@ -1,0 +1,186 @@
+/* =========================================================
+   DOROBUS / prototype theme (docs/prototype/codex_trial_prototype_v4.html).
+   Loaded after styles.css: it re-skins the shared pieces (frame, header, boxes, buttons, tags, bars,
+   modal, toasts, dialogue) so every page looks like DOROBUS. Battle, login and onboarding keep
+   their full-window game scene ("frame.full") but pick up the same buttons, panels and fonts.
+   ========================================================= */
+:root {
+  --ink: #14213d; --ink2: #3d4c66; --mute: #6b7a92; --paper: #fffdf7; --paper2: #eef3fa; --line: #d9e5f4;
+  --bg: #f3f7fc; --blue: #3b82f6; --blue2: #2563eb; --blueL: #e8f1ff; --navy: #27446f; --navy2: #1c3358;
+  --gold: #fbbf24; --green: #10b981; --red: #ef4444; --purple: #7c3aed;
+  --font: 'Noto Sans KR', system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --font-b: 'Noto Sans KR', system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --disp: 'Do Hyeon', 'Noto Sans KR', system-ui, sans-serif;
+  /* the whole app (text, art, panels, header) is drawn at 90%. Change this one number to resize everything. */
+  --ui-scale: 0.9;
+}
+html { zoom: var(--ui-scale); }
+body { background: var(--bg); color: #1a2438; font: 14px/1.5 var(--font); -webkit-font-smoothing: antialiased; }
+h1, h2, h3, h4, b, strong { font-family: var(--font); font-weight: 800; }
+h2 { font-size: 22px; }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+
+/* ---------- frame: a normal scrolling web page; game scenes stay full-window ----------
+   Heights based on the window divide by --ui-scale so they still fill the screen after the zoom. */
+#app { height: auto; min-height: 100%; }
+.frame { height: auto; min-height: calc(100vh / var(--ui-scale)); overflow: visible; background: var(--bg); }
+.frame.full { height: calc(100dvh / var(--ui-scale)); overflow: hidden; }
+.body { overflow: visible; max-width: 1040px; width: 100%; margin: 0 auto; padding: 24px 24px 60px; }
+.body.flush { max-width: none; padding: 0; display: block; }
+.frame.full .body { overflow: auto; max-width: none; padding: 0; display: flex; flex-direction: column; }
+.frame.full .body > * { flex: 1; }
+/* pages with a title band hide their own old "title + ← 홈" row (the band and the tab bar replace it) */
+.body.banded > .row.between:first-child:has(> [data-act="hub"]) { display: none; }
+
+/* ---------- DOROBUS header ---------- */
+.site { background: #fff; border-bottom: 1px solid var(--line); }
+.site-row { display: flex; align-items: center; justify-content: space-between; height: 62px; gap: 12px; }
+.site .logo { display: flex; align-items: center; gap: 7px; font: 800 22px var(--font); color: var(--blue2); background: none; border: 0; padding: 0; cursor: pointer; letter-spacing: -.3px; }
+.site .logo svg { width: 30px; height: 20px; }
+.site .logo .adm { background: #fde68a; color: #92400e; border-radius: 6px; font-size: 11px; padding: 2px 8px; margin-left: 4px; }
+.site-right { display: flex; align-items: center; gap: 10px; }
+.cellchip { display: inline-flex; align-items: center; gap: 7px; padding: 5px 14px; border-radius: 99px; background: #d8f7e6; color: #0b6b43; font-weight: 800; }
+.cellchip i { width: 11px; height: 11px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #93c5fd, #2563eb); }
+.site .tb-icon { width: 38px; height: 38px; background: none; border: 0; color: var(--ink); font-size: 20px; border-radius: 10px; }
+.site .tb-icon:hover { background: var(--paper2); }
+.site .tb-icon u, .site .avatar u { border: 2px solid #fff; top: -2px; right: -2px; }
+.site .avatar { width: auto; height: auto; display: flex; align-items: center; gap: 8px; padding: 4px 14px 4px 4px; border: 1px solid var(--line); border-radius: 99px; background: #fff; font-weight: 700; color: var(--ink); }
+.site .avatar:hover, .site .avatar[aria-expanded="true"] { border-color: var(--blue); }
+.site .face { width: 32px; height: 32px; border-radius: 50%; overflow: hidden; background: #ede9fe; display: grid; place-items: center; flex: none; }
+.site .face.big { width: 46px; height: 46px; }
+.site .face img { width: 100%; height: 100%; object-fit: contain; }
+.site .pmenu { background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 30px #1c335833; padding: 6px; z-index: 40; }
+.site .pmenu button { font-size: 13px; border-radius: 8px; }
+.site .pmenu button:hover:not(:disabled) { background: var(--blueL); }
+.site .pm-head, .site .pmenu hr { border-color: var(--line); border-style: solid; border-width: 0 0 1px; }
+.site .pmenu hr { border-width: 1px 0 0; }
+.site-nav { display: flex; gap: 4px; border-top: 1px solid #eef3fa; overflow-x: auto; scrollbar-width: none; }
+.site-nav a { padding: 12px 18px; color: var(--mute); font-weight: 500; white-space: nowrap; cursor: pointer; border-bottom: 3px solid transparent; }
+.site-nav a.on { color: var(--ink); font-weight: 800; border-color: var(--blue); }
+.site-nav a:hover { color: var(--ink); }
+.mood-dot { border: 1px solid #94a3b8; }
+/* the header and the game tab bar under it stay at the top while the page scrolls */
+#bar { position: sticky; top: 0; z-index: 30; }
+#bar .pv-gbar { padding: 0 max(24px, calc((100% - 992px) / 2)); }
+
+/* ---------- page title band ---------- */
+.band { background: #e1eefb; padding: 22px 0 20px; }
+.band h1 { margin: 0; font: 800 28px var(--font); color: var(--ink); }
+.band p { margin: 4px 0 0; color: #566a88; }
+
+/* ---------- shared pieces ---------- */
+.box { background: #fff; border: 1px solid var(--line); box-shadow: none; border-radius: 16px; padding: 16px 18px; }
+.box.soft { border: 1px solid var(--line); background: #fff; }
+.box h3 { font: 800 15px var(--font); }
+.btn { background: var(--blue); color: #fff; border: 0; border-radius: 10px; box-shadow: 0 3px 0 var(--blue2); padding: 10px 16px; font: 800 14px var(--font); }
+.btn:hover { filter: brightness(1.05); }
+.btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--blue2); }
+.btn.out { background: #fff; color: var(--ink); border: 2px solid var(--line); box-shadow: 0 3px 0 var(--line); }
+.btn.gold { background: var(--blue); color: #fff; box-shadow: 0 3px 0 var(--blue2); }
+.btn.green { background: var(--green); box-shadow: 0 3px 0 #047857; }
+.btn.red { background: var(--red); box-shadow: 0 3px 0 #b91c1c; }
+.btn.purple { background: var(--purple); box-shadow: 0 3px 0 #5b21b6; }
+.btn:disabled, .btn.out:disabled, .btn.gold:disabled, .btn.green:disabled { background: #b7c4d8; color: #fff; border: 0; box-shadow: 0 3px 0 #98a6bd; }
+.btn.sm { padding: 6px 12px; font-size: 12px; border-radius: 8px; box-shadow: 0 2px 0 var(--blue2); }
+.btn.out.sm { box-shadow: 0 2px 0 var(--line); }
+.btn.green.sm { box-shadow: 0 2px 0 #047857; }
+.btn.big { padding: 13px 22px; font-size: 16px; border-radius: 12px; }
+.tag { border: 0; border-radius: 99px; padding: 2px 9px; background: #eef3fa; color: var(--ink2); font: 800 11px var(--font); }
+.tag.cat-digital { background: #e0f2fe; color: #0284c7; } .tag.cat-ai { background: #ede9fe; color: #7c3aed; }
+.tag.cat-making { background: #fef3c7; color: #b45309; } .tag.cat-computing { background: #d1fae5; color: #047857; }
+.bar { height: 10px; border: 0; background: #e7eef8; border-radius: 99px; }
+.bar > i { border-radius: 99px; background: var(--blue); }
+.bar.gauge > i { background: linear-gradient(90deg, #ef4444, #f97316); }
+input.inp, select.inp, textarea.inp { border: 1.5px solid var(--line); border-radius: 10px; }
+input.inp:focus, select.inp:focus, textarea.inp:focus { outline: 3px solid #bcd4f8; border-color: var(--blue); }
+.rw { border-bottom: 1px dashed #e7eef8; }
+.chip { border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 99px; }
+.empty { color: var(--mute); }
+
+/* ---------- toast / modal ---------- */
+.toast { background: #14213df2; border: 0; border-radius: 12px; box-shadow: 0 8px 24px #0004; font-weight: 700; }
+.toast.bad { background: #b91c1c; }
+.modal-bg { background: #0f172acc; }
+.modal { background: #fff; border: 0; border-radius: 18px; box-shadow: 0 20px 60px #0006; padding: 22px; max-height: calc(100vh / var(--ui-scale) - 32px); }
+.modal h2 { font: 400 26px var(--disp); color: var(--ink); }
+
+/* ---------- dialogue (Codex, Naty, Rico …) ---------- */
+.talk { background: #fffdf7; border: 3px solid var(--ink); border-radius: 16px; box-shadow: 5px 5px 0 #14213d55; padding: 14px 18px; gap: 16px; align-items: center; }
+.talk .face { width: 64px; height: 64px; border: 3px solid var(--ink); border-radius: 12px; background: #ffe4d6; padding: 6px; }
+.talk .who { font: 400 20px var(--disp); color: var(--navy2); }
+.talk .txt { font-size: 16px; font-weight: 600; }
+.frame:not(.full) .body .talk { box-shadow: none; border-width: 1px; border-color: var(--line); background: #fff; }
+.frame:not(.full) .body .talk .face { width: 56px; height: 56px; border-width: 1px; border-color: var(--line); }
+.frame:not(.full) .body .talk .txt { font-size: 14px; font-weight: 500; }
+
+/* ---------- pages ---------- */
+.grid2 { gap: 18px; }
+.body.banded .grid2 { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; }
+.mrow { border-bottom: 1px solid #eef3fa; padding: 13px 16px; }
+.mrow:not(.done) { border-left: 5px solid var(--green); background: #f3fcf7; }
+.mrow .ic { border: 0; border-radius: 10px; background: var(--blueL); width: 44px; height: 44px; }
+.mrow.done { opacity: .6; }
+.items { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.item { justify-items: stretch; text-align: left; }
+.item .ic { height: 64px; display: grid; place-items: center; background: #f8fafc; border-radius: 10px; }
+.tabs .tab, .tab { border: 1.5px solid var(--line); border-radius: 99px; background: #fff; padding: 6px 14px; font: 700 13px var(--font); color: var(--ink); }
+.tab.on { background: var(--blueL); border-color: var(--blue); color: var(--blue2); }
+.letter { border: 0; border-radius: 12px; box-shadow: 0 30px 80px #000a; }
+
+/* ---------- pet art: original vector drawings (not pixelated) ---------- */
+img.pet { image-rendering: auto; }
+
+/* ---------- battle (full window), prototype layout ----------
+   Question panel only appears once there is a question; it has a compact fixed height.
+   Haikal's battle pictures (2.4:1, two circles painted in) are shown WHOLE ("contain"): nothing is ever cut.
+   Any space left at the sides/top is filled with a soft blurred copy of the same picture (--bg is set on the
+   scene by stageBg.paintScene). Sprites stand on the painted circles using the same contain maths:
+   picture box = --rw x --rh, centred; pet circle at (24%, 87%), enemy circle at (76%, 55%) of the picture. */
+.btop { background: var(--ink); }
+.frame.full .battle { grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; }
+.frame.full .battle:has(> .bottom:empty) { grid-template-rows: auto minmax(0, 1fr); }
+.bottom:empty { display: none; }
+.bottom { background: #fffdf7; border-top: 4px solid var(--ink); height: clamp(232px, calc(28vh / var(--ui-scale)), 260px); min-height: 0; overflow: auto; padding: 12px 22px 12px; animation: bottomin .25s ease-out; }
+@keyframes bottomin { from { transform: translateY(30px); opacity: 0; } }
+.bottom .skills { gap: 12px; }
+.bottom .skill { padding: 10px 14px; }
+.bottom .choices { gap: 8px; }
+.bottom .ch { padding: 8px 12px; }
+.bottom .qtext { margin-bottom: 8px; }
+.scene > .scene-bg { background-size: contain; background-repeat: no-repeat; background-position: center; box-shadow: none; }
+.scene.hasbg::before { content: ''; position: absolute; inset: -30px; background: var(--bg) center / cover no-repeat; filter: blur(16px) brightness(.6) saturate(1.1); }
+.scene .me img { object-position: bottom; }
+/* no picture: simple prototype layout */
+.scene:not(.baked) .me { left: 14%; right: auto; top: auto; bottom: 4%; width: auto; height: 78%; aspect-ratio: 1; translate: none; }
+.scene:not(.baked) .anomaly { left: auto; right: 13%; top: 8%; bottom: auto; width: auto; height: 48%; aspect-ratio: 1; translate: none; }
+/* picture with painted circles (contain-fit) */
+.scene.hasbg.baked { --rw: min(100cqw, 240cqh); --rh: min(41.667cqw, 100cqh); }
+.scene.hasbg.baked .me { left: calc(50cqw - .26 * var(--rw)); top: calc(50cqh + .37 * var(--rh)); right: auto; bottom: auto;
+  width: calc(.24 * var(--rw)); height: calc(.5 * var(--rh)); aspect-ratio: auto; translate: -50% -94%; }
+.scene.hasbg.baked .anomaly { left: calc(50cqw + .26 * var(--rw)); top: calc(50cqh + .05 * var(--rh)); right: auto; bottom: auto;
+  width: calc(.17 * var(--rw)); height: calc(.36 * var(--rh)); aspect-ratio: auto; translate: -50% -92%; }
+.scene.boss.hasbg.baked .anomaly { height: calc(.3 * var(--rh)); }
+/* question panel open: switch to the 4.2:1 picture (act*_battle_wide.png: the original in the middle, sides extended).
+   It fills the scene ("cover"); only the extended sides get trimmed, never the circles. The original part is
+   2.4x the scene height wide, so the same circle maths works with --rh = picture height. */
+.scene > .scene-bg { transition: opacity .45s; }
+.scene > .scene-bg.wide { background-size: cover; background-position: center; opacity: 0; }
+@media (min-width: 861px) {
+  .battle:has(> .bottom:not(:empty)) .scene.haswide > .scene-bg.wide { opacity: 1; }
+  .battle:has(> .bottom:not(:empty)) .scene.haswide > .scene-bg:not(.wide) { opacity: 0; }
+  .battle:has(> .bottom:not(:empty)) .scene.haswide.hasbg.baked { --rh: max(100cqh, 23.81cqw); --rw: calc(2.4 * var(--rh)); }
+}
+.scene .panel { background: #fffdf7; border: 3px solid var(--ink); border-radius: 12px; box-shadow: 4px 4px 0 #14213d55; padding: 8px 14px; z-index: 3; }
+.scene .panel.o { left: 3%; top: 6%; }
+.scene .panel.m { right: 3%; bottom: 6%; }
+
+@media (max-width: 860px) {
+  .site-row { height: 56px; }
+  .site .avatar .nick { display: none; }
+  .body.banded .grid2 { grid-template-columns: 1fr; }
+}
+
+/* tables (battle room ranking, admin) */
+table.t { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; border-collapse: separate; border-spacing: 0; }
+table.t th { background: #f1f5f9; color: #475569; font: 800 12px var(--font); padding: 9px 10px; }
+table.t td { padding: 8px 10px; border-bottom: 1px solid #eef3fa; }
