@@ -11,7 +11,7 @@
       "unlock": "start",
       "boss_mythic_percent": 1,
       "first_clear_eggs": {
-        "stage1": "common",
+        "stage1": null,
         "stage3": "common",
         "stage6": "uncommon",
         "boss": "rare"

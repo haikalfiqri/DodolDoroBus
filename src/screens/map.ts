@@ -60,8 +60,8 @@ export async function mapScreen(body: HTMLElement): Promise<void> {
         <div><div class="rw"><span>이상 현상</span><b>${esc(s.anomalyKo)}</b></div><div class="rw"><span>불안정 게이지</span><b>${s.gauge}</b></div>
           <div class="rw"><span>라운드</span><b>${s.maxRounds}</b></div><div class="rw"><span>분야</span><span>${s.categories.map((c) => `<span class="tag cat-${c}">${CAT_KO[c]}</span>`).join(' ')}</span></div>
           <div class="rw"><span>미션</span><span class="small">${s.missionTypes.map((t) => TYPE_KO[t]).join(' · ')}</span></div></div></div>
-      ${s.eggSlot ? `<div class="box soft" style="margin-top:10px"><b>🥚 알 보상</b>${s.firstCleared ? '' : `<div class="drops"><div><i class="e">${eggSprite(s.firstClearEgg!)}</i>첫 클리어: <b>${RARITY_KO[s.firstClearEgg!]} 알 확정</b></div></div>`}
-        <div class="small mute" style="margin-top:6px">다시 깨기 드롭 확률 (★★ 이상, 보상 배틀일 때)</div>
+      ${s.eggSlot ? `<div class="box soft" style="margin-top:10px"><b>🥚 알 보상</b>${s.firstCleared || !s.firstClearEgg ? '' : `<div class="drops"><div><i class="e">${eggSprite(s.firstClearEgg!)}</i>첫 클리어: <b>${RARITY_KO[s.firstClearEgg!]} 알 확정</b></div></div>`}
+        <div class="small mute" style="margin-top:6px">알 드롭 확률 (★★ 이상, 보상 배틀일 때)</div>
         <div class="drops">${(s.dropRates ?? []).map((d) => `<div><i class="e">${eggSprite(d.rarity)}</i>${RARITY_KO[d.rarity]} <b>${d.percent}%</b></div>`).join('')}</div></div>` : ''}
       <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn out" data-act="close">닫기</button><button class="btn big gold" data-act="go">⚔ 출전!</button></div></div>`)
     onAct(m, { close: closeModal, go: () => { closeModal(); go('battle', { stageId: s.id }) } })

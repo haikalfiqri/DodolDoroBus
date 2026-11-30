@@ -336,13 +336,11 @@ export async function finish(studentId: number, battleId: string): Promise<T.Fin
         }
       }
       if (st.egg_slot) {
-        if (first) {
-          const rar = c.firstEggs.find((x) => x.chapter_id === st.chapter_id && x.slot === st.egg_slot)?.rarity_id
-          if (rar) {
-            const e = await giveEgg(db, s, rar, 'STORY', st.id)
-            res.egg = { id: e.id, rarity: rar, source: 'STORY', inNest: e.inNest }
-            res.eggNoteKo = '첫 클리어 보상 (확정)'
-          }
+        const firstEgg = c.firstEggs.find((x) => x.chapter_id === st.chapter_id && x.slot === st.egg_slot)?.rarity_id
+        if (first && firstEgg) {
+          const e = await giveEgg(db, s, firstEgg, 'STORY', st.id)
+          res.egg = { id: e.id, rarity: firstEgg, source: 'STORY', inNest: e.inNest }
+          res.eggNoteKo = '첫 클리어 보상 (확정)'
         } else if (rewarded && stars >= 2) {
           // replay roll: walk mythic -> common adding percents; boss rolls feed Codex's favour (pity, 50)
           const rows = c.drops.filter((x) => x.chapter_id === st.chapter_id && x.slot === st.egg_slot)

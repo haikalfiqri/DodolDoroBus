@@ -23,7 +23,7 @@
         "ox"
       ],
       "difficulty": "easy",
-      "egg_slot": null,
+      "egg_slot": "stage1",
       "first_clear_egg": "common",
       "first_clear_cells_by_stars": [
         5,
@@ -59,7 +59,7 @@
         "ox"
       ],
       "difficulty": "easy",
-      "egg_slot": null,
+      "egg_slot": "stage2",
       "first_clear_egg": null,
       "first_clear_cells_by_stars": [
         5,
@@ -128,7 +128,7 @@
         "choice4"
       ],
       "difficulty": "normal",
-      "egg_slot": null,
+      "egg_slot": "stage4",
       "first_clear_egg": null,
       "first_clear_cells_by_stars": [
         5,
@@ -164,7 +164,7 @@
         "keyword"
       ],
       "difficulty": "normal",
-      "egg_slot": null,
+      "egg_slot": "stage5",
       "first_clear_egg": null,
       "first_clear_cells_by_stars": [
         5,

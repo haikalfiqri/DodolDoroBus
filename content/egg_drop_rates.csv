@@ -1,6 +1,14 @@
 chapter,slot,rarity,percent
+1,stage1,common,15
+1,stage2,common,18
+1,stage2,uncommon,2
 1,stage3,common,25
 1,stage3,uncommon,5
+1,stage4,common,20
+1,stage4,uncommon,6
+1,stage5,common,20
+1,stage5,uncommon,8
+1,stage5,rare,1
 1,stage6,common,20
 1,stage6,uncommon,12
 1,stage6,rare,3

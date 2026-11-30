@@ -58,8 +58,9 @@ export async function adminScreen(body: HTMLElement): Promise<void> {
         <div class="box" id="sqlOut"><p class="mute">왼쪽에서 쿼리를 골라요.</p></div></div>`
     } else if (tab === 'settings') {
       const st = await api.admin.settings()
-      const slots = ['stage3', 'stage6', 'boss']
-      const SLOT_KO: Record<string, string> = { stage3: '3스테이지', stage6: '6스테이지', boss: '보스' }
+      const slots = ['stage3', 'stage6', 'boss']   // stages with a guaranteed first-clear egg
+      const dropSlots = ['stage1', 'stage2', 'stage3', 'stage4', 'stage5', 'stage6', 'boss']   // every stage can drop on replay
+      const SLOT_KO: Record<string, string> = { stage1: '1스테이지', stage2: '2스테이지', stage3: '3스테이지', stage4: '4스테이지', stage5: '5스테이지', stage6: '6스테이지', boss: '보스' }
       body.innerHTML = head + `<p class="small mute">코드를 고치지 않고 숫자를 바꿀 수 있어요. 저장하면 바로 DB에 반영되고, 게임 서버는 1분 안에 새 값을 읽어요.</p>
         <div class="grid2"><div class="box"><h3>🗺 1장 스테이지</h3><table class="t"><tr><th>스테이지</th><th>게이지</th><th>라운드</th><th></th></tr>
           ${st.stages.map((s) => `<tr><td>${s.is_boss ? '👁 ' : ''}${esc(s.name_ko)}<br><span class="small mute">${esc(s.anomaly_ko)}</span></td>
@@ -69,7 +70,7 @@ export async function adminScreen(body: HTMLElement): Promise<void> {
           <div class="box"><h3>🥚 첫 클리어 알</h3><table class="t">${slots.map((sl) => { const cur = st.eggs.find((e) => e.slot === sl)?.rarity_id
             return `<tr><td>${SLOT_KO[sl]}</td><td><select class="inp" data-egg="${sl}">${st.rarities.map((r) => `<option value="${r}" ${r === cur ? 'selected' : ''}>${RARITY_KO[r as 'common']}</option>`).join('')}</select></td></tr>` }).join('')}</table></div>
           <div class="box"><h3>🎲 다시 깨기 드롭 확률 (%)</h3><table class="t"><tr><th></th>${st.rarities.map((r) => `<th>${RARITY_KO[r as 'common']}</th>`).join('')}</tr>
-            ${slots.map((sl) => `<tr><td>${SLOT_KO[sl]}</td>${st.rarities.map((r) => `<td><input class="inp" style="width:56px;padding:4px" type="number" step="0.5" min="0" max="100" data-drop="${sl}:${r}" value="${st.drops.find((d) => d.slot === sl && d.rarity_id === r)?.percent ?? 0}"></td>`).join('')}</tr>`).join('')}</table>
+            ${dropSlots.map((sl) => `<tr><td>${SLOT_KO[sl]}</td>${st.rarities.map((r) => `<td><input class="inp" style="width:56px;padding:4px" type="number" step="0.5" min="0" max="100" data-drop="${sl}:${r}" value="${st.drops.find((d) => d.slot === sl && d.rarity_id === r)?.percent ?? 0}"></td>`).join('')}</tr>`).join('')}</table>
             <p class="small mute">칸을 바꾸면 바로 저장돼요. 학생 화면의 스테이지 카드에 그대로 보여요.</p></div>
           <div class="box"><h3>🛍 상점 가격</h3><table class="t">${st.shop.map((i) => `<tr><td>${esc(i.name_ko)}</td><td><input class="inp" style="width:70px" type="number" data-price="${i.id}" value="${i.price}"></td></tr>`).join('')}</table></div>
         </div></div>`
