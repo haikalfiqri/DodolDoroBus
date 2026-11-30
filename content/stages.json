@@ -160,7 +160,8 @@
       "mission_types": [
         "order",
         "choice4",
-        "pixel_art"
+        "pixel_art",
+        "keyword"
       ],
       "difficulty": "normal",
       "egg_slot": null,
@@ -192,7 +193,8 @@
       "mission_types": [
         "choice4",
         "ox",
-        "puzzle"
+        "puzzle",
+        "keyword"
       ],
       "difficulty": "normal",
       "egg_slot": "stage6",
@@ -230,7 +232,8 @@
         "choice4",
         "ox",
         "order",
-        "command_order"
+        "command_order",
+        "keyword"
       ],
       "difficulty": "hard",
       "egg_slot": "boss",
