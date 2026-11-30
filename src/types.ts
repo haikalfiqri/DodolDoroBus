@@ -14,7 +14,7 @@ export type MissionType = 'choice4' | 'ox' | 'order' | 'keyword' | 'command_orde
 export type Mood = 'calm' | 'curious' | 'tense' | 'sad' | 'harmony'
 export type PetForm = 'baby' | 'junior' | 'adult' | 'shining'
 export type EggSlot = 'stage1' | 'stage2' | 'stage3' | 'stage4' | 'stage5' | 'stage6' | 'boss'
-export type EggSource = 'STARTER' | 'STORY' | 'REPLAY' | 'QUEST' | 'ACHIEVEMENT' | 'PITY'
+export type EggSource = 'STARTER' | 'STORY' | 'REPLAY' | 'QUEST' | 'ACHIEVEMENT' | 'PITY' | 'ADMIN'
 export type BattleMode = 'STORY' | 'GHOST' | 'TRIAL'
 export type Stars = 0 | 1 | 2 | 3
 

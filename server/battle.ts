@@ -253,7 +253,7 @@ export async function hint(studentId: number, battleId: string): Promise<T.HintR
   })
 }
 
-const UNLOCKS: Record<string, { add: string[]; ko: string[] }> = {
+export const UNLOCKS: Record<string, { add: string[]; ko: string[] }> = {
   c1s1: { add: ['room'], ko: ['🏠 마이룸이 열렸어요', '🛍 자일로 상점이 열렸어요'] },
   c1s2: { add: ['quests', 'hint'], ko: ['🔎 리코의 분석 (힌트)이 열렸어요'] },
   c1s3: { add: ['nest'], ko: ['🪺 둥지가 열렸어요: 맞힌 문제가 알을 따뜻하게 해요'] },
