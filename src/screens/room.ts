@@ -69,7 +69,7 @@ export async function roomScreen(body: HTMLElement): Promise<void> {
     const nest = eggs.filter((e) => e.nestSlot !== null), box = eggs.filter((e) => e.nestSlot === null)
     const row = (e: Egg) => `<div class="pv-egg"><i class="pv-eggic ${e.ready ? 'wob' : ''}">${eggSprite(e.rarity)}</i><div class="pv-grow"><b>${RARITY_KO[e.rarity]} 알</b>
       <div class="pv-bar"><i style="width:${Math.min(100, (e.warmth / e.warmthNeeded) * 100)}%;background:${RARITY_COL[e.rarity]}"></i></div><small class="pv-mute">${e.ready ? '깨어날 준비 완료!' : `따뜻함 ${e.warmth} / ${e.warmthNeeded}`}</small></div>
-      ${e.nestSlot === null ? `<button class="pv-btn sm out" data-act="toNest" data-id="${e.id}">둥지로</button>` : e.ready ? `<button class="pv-btn sm grn" data-act="hatch" data-id="${e.id}">🐣 부화</button>` : ''}</div>`
+      ${e.ready ? `<button class="pv-btn sm grn" data-act="hatch" data-id="${e.id}">🐣 부화</button>` : e.nestSlot === null ? `<button class="pv-btn sm out" data-act="toNest" data-id="${e.id}">둥지로</button>` : e.ready ? `<button class="pv-btn sm grn" data-act="hatch" data-id="${e.id}">🐣 부화</button>` : ''}</div>`
     return `<div class="pv-pnl"><h4>🪺 둥지 <small>${nest.length} / ${me.nestSlots} · 정답 1개 = 따뜻함 +1</small></h4>
       ${me.unlocked.nest ? (nest.map(row).join('') || '<p class="pv-mute" style="margin:0;font-size:12px">둥지가 비어 있어요. 🥚 알 스테이지를 깨 봐요!</p>') : '<p class="pv-mute" style="margin:0;font-size:12px">3스테이지 「로봇 키트」를 깨면 열려요.</p>'}
       ${box.length ? `<h4 style="margin-top:10px">📦 알 상자 <small>${box.length}</small></h4>${box.map(row).join('')}` : ''}</div>`

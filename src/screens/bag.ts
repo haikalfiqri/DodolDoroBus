@@ -45,7 +45,7 @@ export async function bagScreen(body: HTMLElement): Promise<void> {
     } else {
       status = `<div class="pv-bar"><i style="width:${Math.min(100, (e.warmth / e.warmthNeeded) * 100)}%;background:${RARITY_COL[e.rarity]}"></i></div>
         <small class="pv-mute">${e.ready ? '✨ 깨어날 준비 완료!' : `따뜻함 ${e.warmth} / ${e.warmthNeeded}`} · ${e.nestSlot === null ? `📦 알 상자${me.unlocked.nest && !nestFree ? ' (둥지가 꽉 찼어요)' : ''}` : '🪺 둥지'}</small>`
-      act = e.ready && e.nestSlot !== null ? `<button class="pv-btn sm grn" data-act="room">🐣 부화하러 가기</button>`
+      act = e.ready ? `<button class="pv-btn sm grn" data-act="room">🐣 부화하러 가기</button>`
         : e.nestSlot === null && me.unlocked.nest && nestFree ? `<button class="pv-btn sm out" data-act="toNest" data-id="${e.id}">둥지로</button>` : ''
     }
     return `<div class="bag-card ${e.hatched ? 'done' : ''}" style="--rc:${RARITY_COL[e.rarity]}">
