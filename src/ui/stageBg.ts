@@ -12,12 +12,24 @@ const probe = (u: string) => new Promise<boolean>((ok) => { const i = new Image(
 
 // 7 stages share the 4 act pictures (hovering a stage in another act swipes to that act's scene)
 const ACT = ['act1', 'act1', 'act2', 'act2', 'act3', 'act3', 'act4']
-const alias = (id: string) => { const m = /^c1s(\d+)(_battle(?:_wide)?)?$/.exec(id); return m && ACT[+m[1] - 1] ? ACT[+m[1] - 1] + (m[2] ?? '') : id }
-
-export function stageBg(raw: string): Promise<string | null> {
-  const id = alias(raw)
+// chapters 2–5 have no pictures of their own yet: each chapter uses one act picture (or chN.png once someone adds it)
+const CH_ACT: Record<string, string> = { 2: 'act2', 3: 'act2', 4: 'act3', 5: 'act4' }
+const alias = (id: string) => {
+  const m = /^c(\d+)s(\d+)(_battle(?:_wide)?)?$/.exec(id)
+  if (!m) return id
+  if (m[1] === '1') return ACT[+m[2] - 1] ? ACT[+m[2] - 1] + (m[3] ?? '') : id
+  return CH_ACT[m[1]] ? CH_ACT[m[1]] + (m[3] ?? '') : id
+}
+const lookup = (id: string) => {
   if (!found.has(id)) found.set(id, (async () => { for (const e of EXT) { const u = `/art/bg/${id}.${e}`; if (await probe(u)) return u } return null })())
   return found.get(id)!
+}
+
+/** A picture named after the stage (c2s1.png) wins; otherwise the shared act picture. */
+export async function stageBg(raw: string): Promise<string | null> {
+  const id = alias(raw)
+  if (id !== raw && !/^c1s/.test(raw)) { const own = await lookup(raw); if (own) return own }
+  return lookup(id)
 }
 
 /** Load + decode every picture a list of stages needs, so the first swipe never stalls. */

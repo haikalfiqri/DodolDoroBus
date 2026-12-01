@@ -6,7 +6,7 @@ import express, { type Request, type Response, type NextFunction } from 'express
 import { pool, q, one, tx, kstDay, fail, HttpError } from './db.js'
 import { needLogin, needAdmin, setSession, checkPassword, hashPassword } from './auth.js'
 import {
-  content, resetContent, student, limits, petsOf, petList, toPet, clearedSet, addXp, placeEgg, giveEgg, toEgg, changeCells, pick, formOf, speciesOf,
+  content, resetContent, student, limits, petsOf, petList, toPet, clearedSet, addXp, placeEgg, giveEgg, toEgg, changeCells, pick, formOf, speciesOf, stageLocked,
   type EggRow, type PetRow,
 } from './game.js'
 import * as battle from './battle.js'
@@ -104,7 +104,7 @@ r.get('/chapters', async (req, res) => {
   const cleared = await clearedSet(pool, id(req))
   res.json(c.chapters.map((ch) => {
     const st = c.stages.filter((s) => s.chapter_id === ch.id)
-    return { id: ch.id, nameKo: ch.name_ko, status: ch.status, locked: ch.status !== 'playable', cleared: st.filter((s) => cleared.has(s.id)).length, total: st.length || 7 }
+    return { id: ch.id, nameKo: ch.name_ko, status: ch.status, locked: !st.length || stageLocked(c, st[0], cleared), cleared: st.filter((s) => cleared.has(s.id)).length, total: st.length || 7 }
   }))
 })
 r.get('/chapters/:id/stages', async (req, res) => {
@@ -114,7 +114,7 @@ r.get('/chapters/:id/stages', async (req, res) => {
   res.json(c.stages.filter((s) => s.chapter_id === chId).map((s): T.StageSummary => ({
     id: s.id, chapterId: s.chapter_id, order: s.ord, isBoss: s.is_boss, nameKo: s.name_ko, anomalyKo: s.anomaly_ko, gauge: s.gauge, maxRounds: s.max_rounds,
     categories: s.categories, missionTypes: s.mission_types, difficulty: s.difficulty,
-    locked: s.ord > 1 && !prog.has(`c${s.chapter_id}s${s.ord - 1}`), bestStars: (prog.get(s.id) ?? 0) as T.Stars, firstCleared: prog.has(s.id),
+    locked: stageLocked(c, s, prog), bestStars: (prog.get(s.id) ?? 0) as T.Stars, firstCleared: prog.has(s.id),
     eggSlot: s.egg_slot, firstClearEgg: s.egg_slot ? (c.firstEggs.find((x) => x.chapter_id === chId && x.slot === s.egg_slot)?.rarity_id ?? null) : null,
     dropRates: s.egg_slot ? c.drops.filter((d) => d.chapter_id === chId && d.slot === s.egg_slot).map((d) => ({ rarity: d.rarity_id, percent: d.percent })) : null,
   })))
@@ -431,17 +431,19 @@ a.get('/stats', async (_req, res) => {
 })
 a.get('/sql', (_req, res) => { res.json(LAB.map(({ id, title, why, sql }) => ({ id, title, why, sql }))) })
 a.get('/sql/:id', async (req, res) => { res.json((await runLab(String(req.params.id))) ?? fail(404, 'no query')) })
+const intIn = (v: unknown, lo: number, hi: number, msg: string) => { const n = Number(v); if (!Number.isInteger(n) || n < lo || n > hi) fail(400, msg); return n }
 /* game settings: stages, first-clear eggs, drop rates, shop prices (operator edits without code) */
-a.get('/settings', async (_req, res) => {
+a.get('/settings', async (req, res) => {
+  const ch = intIn(req.query.chapter ?? 1, 1, 5, '1~5장')
   const [stages, eggs, drops, shop, rarities] = await Promise.all([
     q(pool, `SELECT s.id, s.name_ko, s.anomaly_ko, s.gauge, s.max_rounds, s.egg_slot, s.is_boss, f.rarity_id AS first_egg
-      FROM story_stages s LEFT JOIN chapter_first_clear_eggs f ON f.chapter_id = s.chapter_id AND f.slot = s.egg_slot WHERE s.chapter_id = 1 ORDER BY s.ord`),
-    q(pool, 'SELECT * FROM chapter_first_clear_eggs WHERE chapter_id = 1'),
-    q(pool, `SELECT d.* FROM egg_drop_rates d JOIN rarities r ON r.id = d.rarity_id WHERE chapter_id = 1 ORDER BY slot, r.ord`),
+      FROM story_stages s LEFT JOIN chapter_first_clear_eggs f ON f.chapter_id = s.chapter_id AND f.slot = s.egg_slot WHERE s.chapter_id = $1 ORDER BY s.ord`, [ch]),
+    q(pool, 'SELECT * FROM chapter_first_clear_eggs WHERE chapter_id = $1', [ch]),
+    q(pool, `SELECT d.* FROM egg_drop_rates d JOIN rarities r ON r.id = d.rarity_id WHERE chapter_id = $1 ORDER BY slot, r.ord`, [ch]),
     q(pool, `SELECT id, name_ko, kind, price FROM shop_items ORDER BY price`),
     q(pool, 'SELECT id FROM rarities ORDER BY ord'),
   ])
-  res.json({ stages, eggs, drops, shop, rarities: rarities.map((x) => x.id) })
+  res.json({ chapter: ch, stages, eggs, drops, shop, rarities: rarities.map((x) => x.id) })
 })
 a.put('/settings/stages/:id', async (req, res) => {
   const g = Number(req.body?.gauge), r = Number(req.body?.maxRounds)
@@ -451,15 +453,17 @@ a.put('/settings/stages/:id', async (req, res) => {
   resetContent(); res.json({ ok: true })
 })
 a.put('/settings/first-egg', async (req, res) => {
-  await pool.query('UPDATE chapter_first_clear_eggs SET rarity_id=$3 WHERE chapter_id=$1 AND slot=$2', [1, String(req.body?.slot), String(req.body?.rarity)])
+  const ch = intIn(req.body?.chapter ?? 1, 1, 5, '1~5장')
+  await pool.query(`INSERT INTO chapter_first_clear_eggs VALUES ($1,$2,$3) ON CONFLICT (chapter_id, slot) DO UPDATE SET rarity_id=EXCLUDED.rarity_id`, [ch, String(req.body?.slot), String(req.body?.rarity)])
   resetContent(); res.json({ ok: true })
 })
 a.put('/settings/drop', async (req, res) => {
   const pct = Number(req.body?.percent)
   if (!(pct >= 0 && pct <= 100)) fail(400, '0~100%')
-  await pool.query(`INSERT INTO egg_drop_rates VALUES (1,$1,$2,$3) ON CONFLICT (chapter_id, slot, rarity_id) DO UPDATE SET percent=EXCLUDED.percent`, [String(req.body?.slot), String(req.body?.rarity), pct])
-  const total = (await one(pool, 'SELECT sum(percent)::float t FROM egg_drop_rates WHERE chapter_id=1 AND slot=$1', [String(req.body?.slot)]))!.t
-  if (total > 100) { await pool.query('UPDATE egg_drop_rates SET percent=0 WHERE chapter_id=1 AND slot=$1 AND rarity_id=$2', [String(req.body?.slot), String(req.body?.rarity)]); fail(400, '한 슬롯의 합계가 100%를 넘을 수 없어요') }
+  const ch = intIn(req.body?.chapter ?? 1, 1, 5, '1~5장')
+  await pool.query(`INSERT INTO egg_drop_rates VALUES ($4,$1,$2,$3) ON CONFLICT (chapter_id, slot, rarity_id) DO UPDATE SET percent=EXCLUDED.percent`, [String(req.body?.slot), String(req.body?.rarity), pct, ch])
+  const total = (await one(pool, 'SELECT sum(percent)::float t FROM egg_drop_rates WHERE chapter_id=$2 AND slot=$1', [String(req.body?.slot), ch]))!.t
+  if (total > 100) { await pool.query('UPDATE egg_drop_rates SET percent=0 WHERE chapter_id=$3 AND slot=$1 AND rarity_id=$2', [String(req.body?.slot), String(req.body?.rarity), ch]); fail(400, '한 슬롯의 합계가 100%를 넘을 수 없어요') }
   resetContent(); res.json({ ok: true })
 })
 a.put('/settings/shop/:id', async (req, res) => {
@@ -470,7 +474,6 @@ a.put('/settings/shop/:id', async (req, res) => {
   res.json({ ok: true })
 })
 /* ---------- admin: student tools (for testing) — eggs, pets (도감), story progress, mythic pity ---------- */
-const intIn = (v: unknown, lo: number, hi: number, msg: string) => { const n = Number(v); if (!Number.isInteger(n) || n < lo || n > hi) fail(400, msg); return n }
 async function studentDetail(sid: number) {
   const c = await content()
   const s = await student(pool, sid)
@@ -482,9 +485,9 @@ async function studentDetail(sid: number) {
   return {
     id: s.id, username: s.username, nickname: s.nickname, cells: s.cells, onboarded: !!s.onboarded_at, unlocks: s.unlocks,
     nestSlots: s.nest_slots, mythicPity: s.mythic_pity, battleRoom: !!s.battle_room_unlocked_at,
-    stages: c.stages.filter((st) => st.chapter_id === 1).map((st) => {
+    stages: c.stages.map((st) => {
       const p = prog.find((x) => x.stage_id === st.id)
-      return { id: st.id, ord: st.ord, nameKo: st.name_ko, isBoss: st.is_boss, stars: p?.best_stars ?? 0, clears: p?.clears ?? 0 }
+      return { id: st.id, chapterId: st.chapter_id, ord: st.ord, nameKo: st.name_ko, isBoss: st.is_boss, stars: p?.best_stars ?? 0, clears: p?.clears ?? 0 }
     }),
     pets: pets.map((p) => ({ id: p.id, speciesId: p.species_id, nickname: p.nickname, level: p.level, form: formOf(p.level), isPartner: p.is_partner })),
     eggs: eggs.map((e) => toEgg(c, e)),
@@ -544,13 +547,15 @@ a.put('/students/:id/pets/:petId', async (req, res) => {
   if (!(await one(pool, 'UPDATE pets SET level=$3, xp=0 WHERE id=$2 AND student_id=$1 RETURNING id', [sid, num(req.params.petId), level]))) fail(404, 'no pet')
   res.json(await studentDetail(sid))
 })
-// story progress: Chapter 1 cleared up to stage `upTo` (0 = reset, 7 = boss). Unlocks follow the same table as a real clear.
+// story progress: every chapter before `chapter` cleared, `chapter` cleared up to stage `upTo` (0 = none, 7 = boss), later stages reset.
+// chapter 1 + upTo 0 = start over. Unlocks follow the same table as a real clear.
 a.put('/students/:id/progress', async (req, res) => {
   const sid = num(req.params.id), c = await content()
+  const ch = intIn(req.body?.chapter ?? 1, 1, 5, '1~5장')
   const upTo = intIn(req.body?.upTo, 0, 7, '0~7 스테이지'), stars = intIn(req.body?.stars ?? 3, 1, 3, '별은 1~3')
-  const ch1 = c.stages.filter((st) => st.chapter_id === 1)
-  const done = ch1.filter((st) => st.ord <= upTo).map((st) => st.id)
-  const undone = ch1.filter((st) => st.ord > upTo).map((st) => st.id)
+  const isDone = (st: { chapter_id: number; ord: number }) => st.chapter_id < ch || (st.chapter_id === ch && st.ord <= upTo)
+  const done = c.stages.filter(isDone).map((st) => st.id)
+  const undone = c.stages.filter((st) => !isDone(st)).map((st) => st.id)
   await tx(async (db) => {
     const s = await student(db, sid, true)
     if (!s.onboarded_at) fail(409, '아직 첫 알을 부화하지 않은 학생이에요. 온보딩을 먼저 끝내야 해요')

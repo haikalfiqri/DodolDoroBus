@@ -26,7 +26,7 @@ export interface BagEgg {
 export interface AdminStudentRow { id: number; username: string; nickname: string; cells: number; onboarded: boolean; stages: number; species: number }
 export interface AdminStudent {
   id: number; username: string; nickname: string; cells: number; onboarded: boolean; unlocks: string[]; nestSlots: number; mythicPity: number; battleRoom: boolean
-  stages: { id: string; ord: number; nameKo: string; isBoss: boolean; stars: number; clears: number }[]
+  stages: { id: string; chapterId: number; ord: number; nameKo: string; isBoss: boolean; stars: number; clears: number }[]
   pets: { id: number; speciesId: string; nickname: string; level: number; form: T.PetForm; isPartner: boolean }[]
   eggs: T.Egg[]
   species: { id: string; nameKo: string; rarity: T.Rarity }[]
@@ -94,10 +94,10 @@ export const api = {
     resolve: (id: number) => http('POST', `/admin/reports/${id}/resolve`),
     sqlList: () => http<{ id: string; title: string; why: string; sql: string }[]>('GET', '/admin/sql'),
     sqlRun: (id: string) => http<{ title: string; sql: string; ms: number; columns: string[]; rows: Record<string, unknown>[]; rowCount: number }>('GET', `/admin/sql/${id}`),
-    settings: () => http<{ stages: any[]; eggs: any[]; drops: { slot: string; rarity_id: string; percent: number }[]; shop: any[]; rarities: string[] }>('GET', '/admin/settings'),
+    settings: (chapter = 1) => http<{ chapter: number; stages: any[]; eggs: any[]; drops: { slot: string; rarity_id: string; percent: number }[]; shop: any[]; rarities: string[] }>('GET', `/admin/settings?chapter=${chapter}`),
     setStage: (id: string, gauge: number, maxRounds: number) => http('PUT', `/admin/settings/stages/${id}`, { gauge, maxRounds }),
-    setFirstEgg: (slot: string, rarity: string) => http('PUT', '/admin/settings/first-egg', { slot, rarity }),
-    setDrop: (slot: string, rarity: string, percent: number) => http('PUT', '/admin/settings/drop', { slot, rarity, percent }),
+    setFirstEgg: (slot: string, rarity: string, chapter = 1) => http('PUT', '/admin/settings/first-egg', { slot, rarity, chapter }),
+    setDrop: (slot: string, rarity: string, percent: number, chapter = 1) => http('PUT', '/admin/settings/drop', { slot, rarity, percent, chapter }),
     setPrice: (id: string, price: number) => http('PUT', `/admin/settings/shop/${id}`, { price }),
     // student tools (testing): eggs, pets / 도감, story progress, mythic pity
     students: (search: string) => http<AdminStudentRow[]>('GET', '/admin/students?' + new URLSearchParams({ search })),
@@ -105,7 +105,7 @@ export const api = {
     giveEggs: (id: number, rarity: string, count: number, ready: boolean) => http<AdminStudent>('POST', `/admin/students/${id}/eggs`, { rarity, count, ready }),
     givePets: (id: number, speciesId: string, level: number) => http<AdminStudent>('POST', `/admin/students/${id}/pets`, { speciesId, level }),
     setPetLevel: (id: number, petId: number, level: number) => http<AdminStudent>('PUT', `/admin/students/${id}/pets/${petId}`, { level }),
-    setProgress: (id: number, upTo: number, stars: number) => http<AdminStudent>('PUT', `/admin/students/${id}/progress`, { upTo, stars }),
+    setProgress: (id: number, upTo: number, stars: number, chapter = 1) => http<AdminStudent>('PUT', `/admin/students/${id}/progress`, { chapter, upTo, stars }),
     setPity: (id: number, value: number) => http<AdminStudent>('PUT', `/admin/students/${id}/pity`, { value }),
   },
 }

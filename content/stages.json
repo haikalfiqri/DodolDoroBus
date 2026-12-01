@@ -1,5 +1,5 @@
 {
-  "notes": "Chapter 1 only. Chapters 2-5 follow the same shape: 6 stages + boss, egg slots at stage 3, stage 6 and boss. map_position_percent is left for the front end.",
+  "notes": "Chapters 1-5. Chapters 2-5 are playable placeholders: their names, anomalies and enemy art (they reuse chapter 1's enemy for the same stage number) are temporary until the team designs them. Every stage has an egg_slot, so ★★ clears can drop an egg (rates in egg_drop_rates.csv).",
   "stages": [
     {
       "id": "c1s1",
@@ -250,6 +250,1017 @@
       ],
       "dialogue": "dialogue/ch1.json#c1s7",
       "enemy_sprite": "boss_horned_shadow.png",
+      "map_position_percent": null
+    },
+    {
+      "id": "c2s1",
+      "chapter": 2,
+      "order": 1,
+      "is_boss": false,
+      "name_ko": "하모니아 1",
+      "name_en": "Harmonia 1",
+      "anomaly_ko": "준비 중인 이상 현상",
+      "anomaly_en": "Placeholder anomaly",
+      "gauge": 60,
+      "max_rounds": 4,
+      "categories": [
+        "digital",
+        "ai",
+        "making",
+        "computing"
+      ],
+      "mission_types": [
+        "command_order",
+        "choice4",
+        "ox"
+      ],
+      "difficulty": "normal",
+      "egg_slot": "stage1",
+      "first_clear_egg": null,
+      "first_clear_cells_by_stars": [
+        9,
+        16,
+        23
+      ],
+      "unlocks": [],
+      "dialogue": null,
+      "enemy_sprite": "anomaly_c2s1.png (placeholder: uses c1s1 until the new art is added)",
+      "map_position_percent": null
+    },
+    {
+      "id": "c2s2",
+      "chapter": 2,
+      "order": 2,
+      "is_boss": false,
+      "name_ko": "하모니아 2",
+      "name_en": "Harmonia 2",
+      "anomaly_ko": "준비 중인 이상 현상",
+      "anomaly_en": "Placeholder anomaly",
+      "gauge": 70,
+      "max_rounds": 4,
+      "categories": [
+        "digital",
+        "ai",
+        "making",
+        "computing"
+      ],
+      "mission_types": [
+        "command_order",
+        "choice4",
+        "ox"
+      ],
+      "difficulty": "normal",
+      "egg_slot": "stage2",
+      "first_clear_egg": null,
+      "first_clear_cells_by_stars": [
+        9,
+        16,
+        23
+      ],
+      "unlocks": [],
+      "dialogue": null,
+      "enemy_sprite": "anomaly_c2s2.png (placeholder: uses c1s2 until the new art is added)",
+      "map_position_percent": null
+    },
+    {
+      "id": "c2s3",
+      "chapter": 2,
+      "order": 3,
+      "is_boss": false,
+      "name_ko": "하모니아 3",
+      "name_en": "Harmonia 3",
+      "anomaly_ko": "준비 중인 이상 현상",
+      "anomaly_en": "Placeholder anomaly",
+      "gauge": 80,
+      "max_rounds": 5,
+      "categories": [
+        "digital",
+        "ai",
+        "making",
+        "computing"
+      ],
+      "mission_types": [
+        "command_order",
+        "choice4",
+        "ox"
+      ],
+      "difficulty": "normal",
+      "egg_slot": "stage3",
+      "first_clear_egg": "uncommon",
+      "first_clear_cells_by_stars": [
+        9,
+        16,
+        23
+      ],
+      "unlocks": [],
+      "dialogue": null,
+      "enemy_sprite": "anomaly_c2s3.png (placeholder: uses c1s3 until the new art is added)",
+      "map_position_percent": null
+    },
+    {
+      "id": "c2s4",
+      "chapter": 2,
+      "order": 4,
+      "is_boss": false,
+      "name_ko": "하모니아 4",
+      "name_en": "Harmonia 4",
+      "anomaly_ko": "준비 중인 이상 현상",
+      "anomaly_en": "Placeholder anomaly",
+      "gauge": 80,
+      "max_rounds": 5,
+      "categories": [
+        "digital",
+        "ai",
+        "making",
+        "computing"
+      ],
+      "mission_types": [
+        "command_order",
+        "choice4",
+        "ox"
+      ],
+      "difficulty": "normal",
+      "egg_slot": "stage4",
+      "first_clear_egg": null,
+      "first_clear_cells_by_stars": [
+        9,
+        16,
+        23
+      ],
+      "unlocks": [],
+      "dialogue": null,
+      "enemy_sprite": "anomaly_c2s4.png (placeholder: uses c1s4 until the new art is added)",
+      "map_position_percent": null
+    },
+    {
+      "id": "c2s5",
+      "chapter": 2,
+      "order": 5,
+      "is_boss": false,
+      "name_ko": "하모니아 5",
+      "name_en": "Harmonia 5",
+      "anomaly_ko": "준비 중인 이상 현상",
+      "anomaly_en": "Placeholder anomaly",
+      "gauge": 90,
+      "max_rounds": 5,
+      "categories": [
+        "digital",
+        "ai",
+        "making",
+        "computing"
+      ],
+      "mission_types": [
+        "command_order",
+        "choice4",
+        "ox"
+      ],
+      "difficulty": "normal",
+      "egg_slot": "stage5",
+      "first_clear_egg": null,
+      "first_clear_cells_by_stars": [
+        9,
+        16,
+        23
+      ],
+      "unlocks": [],
+      "dialogue": null,
+      "enemy_sprite": "anomaly_c2s5.png (placeholder: uses c1s5 until the new art is added)",
+      "map_position_percent": null
+    },
+    {
+      "id": "c2s6",
+      "chapter": 2,
+      "order": 6,
+      "is_boss": false,
+      "name_ko": "하모니아 6",
+      "name_en": "Harmonia 6",
+      "anomaly_ko": "준비 중인 이상 현상",
+      "anomaly_en": "Placeholder anomaly",
+      "gauge": 100,
+      "max_rounds": 5,
+      "categories": [
+        "digital",
+        "ai",
+        "making",
+        "computing"
+      ],
+      "mission_types": [
+        "command_order",
+        "choice4",
+        "ox"
+      ],
+      "difficulty": "normal",
+      "egg_slot": "stage6",
+      "first_clear_egg": "rare",
+      "first_clear_cells_by_stars": [
+        9,
+        16,
+        23
+      ],
+      "unlocks": [],
+      "dialogue": null,
+      "enemy_sprite": "anomaly_c2s6.png (placeholder: uses c1s6 until the new art is added)",
+      "map_position_percent": null
+    },
+    {
+      "id": "c2s7",
+      "chapter": 2,
+      "order": 7,
+      "is_boss": true,
+      "name_ko": "녹슨 오르골 거인",
+      "name_en": "Rusty Music-box Giant",
+      "anomaly_ko": "준비 중인 이상 현상",
+      "anomaly_en": "Placeholder anomaly",
+      "gauge": 120,
+      "max_rounds": 6,
+      "categories": [
+        "digital",
+        "ai",
+        "making",
+        "computing"
+      ],
+      "mission_types": [
+        "command_order",
+        "choice4",
+        "ox",
+        "order"
+      ],
+      "difficulty": "hard",
+      "egg_slot": "boss",
+      "first_clear_egg": "epic",
+      "first_clear_cells_by_stars": [
+        9,
+        16,
+        23
+      ],
+      "unlocks": [],
+      "dialogue": null,
+      "enemy_sprite": "anomaly_c2s7.png (placeholder: uses c1s7 until the new art is added)",
+      "map_position_percent": null
+    },
+    {
+      "id": "c3s1",
+      "chapter": 3,
+      "order": 1,
+      "is_boss": false,
+      "name_ko": "회전목마 1",
+      "name_en": "Carousel 1",
+      "anomaly_ko": "준비 중인 이상 현상",
+      "anomaly_en": "Placeholder anomaly",
+      "gauge": 70,
+      "max_rounds": 4,
+      "categories": [
+        "digital",
+        "ai",
+        "making",
+        "computing"
+      ],
+      "mission_types": [
+        "puzzle",
+        "order",
+        "choice4"
+      ],
+      "difficulty": "normal",
+      "egg_slot": "stage1",
+      "first_clear_egg": null,
+      "first_clear_cells_by_stars": [
+        11,
+        19,
+        27
+      ],
+      "unlocks": [],
+      "dialogue": null,
+      "enemy_sprite": "anomaly_c3s1.png (placeholder: uses c1s1 until the new art is added)",
+      "map_position_percent": null
+    },
+    {
+      "id": "c3s2",
+      "chapter": 3,
+      "order": 2,
+      "is_boss": false,
+      "name_ko": "회전목마 2",
+      "name_en": "Carousel 2",
+      "anomaly_ko": "준비 중인 이상 현상",
+      "anomaly_en": "Placeholder anomaly",
+      "gauge": 80,
+      "max_rounds": 4,
+      "categories": [
+        "digital",
+        "ai",
+        "making",
+        "computing"
+      ],
+      "mission_types": [
+        "puzzle",
+        "order",
+        "choice4"
+      ],
+      "difficulty": "normal",
+      "egg_slot": "stage2",
+      "first_clear_egg": null,
+      "first_clear_cells_by_stars": [
+        11,
+        19,
+        27
+      ],
+      "unlocks": [],
+      "dialogue": null,
+      "enemy_sprite": "anomaly_c3s2.png (placeholder: uses c1s2 until the new art is added)",
+      "map_position_percent": null
+    },
+    {
+      "id": "c3s3",
+      "chapter": 3,
+      "order": 3,
+      "is_boss": false,
+      "name_ko": "회전목마 3",
+      "name_en": "Carousel 3",
+      "anomaly_ko": "준비 중인 이상 현상",
+      "anomaly_en": "Placeholder anomaly",
+      "gauge": 90,
+      "max_rounds": 5,
+      "categories": [
+        "digital",
+        "ai",
+        "making",
+        "computing"
+      ],
+      "mission_types": [
+        "puzzle",
+        "order",
+        "choice4"
+      ],
+      "difficulty": "normal",
+      "egg_slot": "stage3",
+      "first_clear_egg": "rare",
+      "first_clear_cells_by_stars": [
+        11,
+        19,
+        27
+      ],
+      "unlocks": [],
+      "dialogue": null,
+      "enemy_sprite": "anomaly_c3s3.png (placeholder: uses c1s3 until the new art is added)",
+      "map_position_percent": null
+    },
+    {
+      "id": "c3s4",
+      "chapter": 3,
+      "order": 4,
+      "is_boss": false,
+      "name_ko": "회전목마 4",
+      "name_en": "Carousel 4",
+      "anomaly_ko": "준비 중인 이상 현상",
+      "anomaly_en": "Placeholder anomaly",
+      "gauge": 90,
+      "max_rounds": 5,
+      "categories": [
+        "digital",
+        "ai",
+        "making",
+        "computing"
+      ],
+      "mission_types": [
+        "puzzle",
+        "order",
+        "choice4"
+      ],
+      "difficulty": "normal",
+      "egg_slot": "stage4",
+      "first_clear_egg": null,
+      "first_clear_cells_by_stars": [
+        11,
+        19,
+        27
+      ],
+      "unlocks": [],
+      "dialogue": null,
+      "enemy_sprite": "anomaly_c3s4.png (placeholder: uses c1s4 until the new art is added)",
+      "map_position_percent": null
+    },
+    {
+      "id": "c3s5",
+      "chapter": 3,
+      "order": 5,
+      "is_boss": false,
+      "name_ko": "회전목마 5",
+      "name_en": "Carousel 5",
+      "anomaly_ko": "준비 중인 이상 현상",
+      "anomaly_en": "Placeholder anomaly",
+      "gauge": 100,
+      "max_rounds": 5,
+      "categories": [
+        "digital",
+        "ai",
+        "making",
+        "computing"
+      ],
+      "mission_types": [
+        "puzzle",
+        "order",
+        "choice4"
+      ],
+      "difficulty": "normal",
+      "egg_slot": "stage5",
+      "first_clear_egg": null,
+      "first_clear_cells_by_stars": [
+        11,
+        19,
+        27
+      ],
+      "unlocks": [],
+      "dialogue": null,
+      "enemy_sprite": "anomaly_c3s5.png (placeholder: uses c1s5 until the new art is added)",
+      "map_position_percent": null
+    },
+    {
+      "id": "c3s6",
+      "chapter": 3,
+      "order": 6,
+      "is_boss": false,
+      "name_ko": "회전목마 6",
+      "name_en": "Carousel 6",
+      "anomaly_ko": "준비 중인 이상 현상",
+      "anomaly_en": "Placeholder anomaly",
+      "gauge": 110,
+      "max_rounds": 5,
+      "categories": [
+        "digital",
+        "ai",
+        "making",
+        "computing"
+      ],
+      "mission_types": [
+        "puzzle",
+        "order",
+        "choice4"
+      ],
+      "difficulty": "normal",
+      "egg_slot": "stage6",
+      "first_clear_egg": "rare",
+      "first_clear_cells_by_stars": [
+        11,
+        19,
+        27
+      ],
+      "unlocks": [],
+      "dialogue": null,
+      "enemy_sprite": "anomaly_c3s6.png (placeholder: uses c1s6 until the new art is added)",
+      "map_position_percent": null
+    },
+    {
+      "id": "c3s7",
+      "chapter": 3,
+      "order": 7,
+      "is_boss": true,
+      "name_ko": "시간을 삼킨 시계",
+      "name_en": "The Clock that Ate Time",
+      "anomaly_ko": "준비 중인 이상 현상",
+      "anomaly_en": "Placeholder anomaly",
+      "gauge": 130,
+      "max_rounds": 6,
+      "categories": [
+        "digital",
+        "ai",
+        "making",
+        "computing"
+      ],
+      "mission_types": [
+        "puzzle",
+        "order",
+        "choice4",
+        "keyword"
+      ],
+      "difficulty": "hard",
+      "egg_slot": "boss",
+      "first_clear_egg": "epic",
+      "first_clear_cells_by_stars": [
+        11,
+        19,
+        27
+      ],
+      "unlocks": [],
+      "dialogue": null,
+      "enemy_sprite": "anomaly_c3s7.png (placeholder: uses c1s7 until the new art is added)",
+      "map_position_percent": null
+    },
+    {
+      "id": "c4s1",
+      "chapter": 4,
+      "order": 1,
+      "is_boss": false,
+      "name_ko": "관람차 1",
+      "name_en": "Ferris Wheel 1",
+      "anomaly_ko": "준비 중인 이상 현상",
+      "anomaly_en": "Placeholder anomaly",
+      "gauge": 80,
+      "max_rounds": 4,
+      "categories": [
+        "digital",
+        "ai",
+        "making",
+        "computing"
+      ],
+      "mission_types": [
+        "pixel_art",
+        "choice4",
+        "ox"
+      ],
+      "difficulty": "normal",
+      "egg_slot": "stage1",
+      "first_clear_egg": null,
+      "first_clear_cells_by_stars": [
+        13,
+        22,
+        31
+      ],
+      "unlocks": [],
+      "dialogue": null,
+      "enemy_sprite": "anomaly_c4s1.png (placeholder: uses c1s1 until the new art is added)",
+      "map_position_percent": null
+    },
+    {
+      "id": "c4s2",
+      "chapter": 4,
+      "order": 2,
+      "is_boss": false,
+      "name_ko": "관람차 2",
+      "name_en": "Ferris Wheel 2",
+      "anomaly_ko": "준비 중인 이상 현상",
+      "anomaly_en": "Placeholder anomaly",
+      "gauge": 90,
+      "max_rounds": 4,
+      "categories": [
+        "digital",
+        "ai",
+        "making",
+        "computing"
+      ],
+      "mission_types": [
+        "pixel_art",
+        "choice4",
+        "ox"
+      ],
+      "difficulty": "normal",
+      "egg_slot": "stage2",
+      "first_clear_egg": null,
+      "first_clear_cells_by_stars": [
+        13,
+        22,
+        31
+      ],
+      "unlocks": [],
+      "dialogue": null,
+      "enemy_sprite": "anomaly_c4s2.png (placeholder: uses c1s2 until the new art is added)",
+      "map_position_percent": null
+    },
+    {
+      "id": "c4s3",
+      "chapter": 4,
+      "order": 3,
+      "is_boss": false,
+      "name_ko": "관람차 3",
+      "name_en": "Ferris Wheel 3",
+      "anomaly_ko": "준비 중인 이상 현상",
+      "anomaly_en": "Placeholder anomaly",
+      "gauge": 100,
+      "max_rounds": 5,
+      "categories": [
+        "digital",
+        "ai",
+        "making",
+        "computing"
+      ],
+      "mission_types": [
+        "pixel_art",
+        "choice4",
+        "ox"
+      ],
+      "difficulty": "normal",
+      "egg_slot": "stage3",
+      "first_clear_egg": "rare",
+      "first_clear_cells_by_stars": [
+        13,
+        22,
+        31
+      ],
+      "unlocks": [],
+      "dialogue": null,
+      "enemy_sprite": "anomaly_c4s3.png (placeholder: uses c1s3 until the new art is added)",
+      "map_position_percent": null
+    },
+    {
+      "id": "c4s4",
+      "chapter": 4,
+      "order": 4,
+      "is_boss": false,
+      "name_ko": "관람차 4",
+      "name_en": "Ferris Wheel 4",
+      "anomaly_ko": "준비 중인 이상 현상",
+      "anomaly_en": "Placeholder anomaly",
+      "gauge": 100,
+      "max_rounds": 5,
+      "categories": [
+        "digital",
+        "ai",
+        "making",
+        "computing"
+      ],
+      "mission_types": [
+        "pixel_art",
+        "choice4",
+        "ox"
+      ],
+      "difficulty": "hard",
+      "egg_slot": "stage4",
+      "first_clear_egg": null,
+      "first_clear_cells_by_stars": [
+        13,
+        22,
+        31
+      ],
+      "unlocks": [],
+      "dialogue": null,
+      "enemy_sprite": "anomaly_c4s4.png (placeholder: uses c1s4 until the new art is added)",
+      "map_position_percent": null
+    },
+    {
+      "id": "c4s5",
+      "chapter": 4,
+      "order": 5,
+      "is_boss": false,
+      "name_ko": "관람차 5",
+      "name_en": "Ferris Wheel 5",
+      "anomaly_ko": "준비 중인 이상 현상",
+      "anomaly_en": "Placeholder anomaly",
+      "gauge": 110,
+      "max_rounds": 5,
+      "categories": [
+        "digital",
+        "ai",
+        "making",
+        "computing"
+      ],
+      "mission_types": [
+        "pixel_art",
+        "choice4",
+        "ox"
+      ],
+      "difficulty": "hard",
+      "egg_slot": "stage5",
+      "first_clear_egg": null,
+      "first_clear_cells_by_stars": [
+        13,
+        22,
+        31
+      ],
+      "unlocks": [],
+      "dialogue": null,
+      "enemy_sprite": "anomaly_c4s5.png (placeholder: uses c1s5 until the new art is added)",
+      "map_position_percent": null
+    },
+    {
+      "id": "c4s6",
+      "chapter": 4,
+      "order": 6,
+      "is_boss": false,
+      "name_ko": "관람차 6",
+      "name_en": "Ferris Wheel 6",
+      "anomaly_ko": "준비 중인 이상 현상",
+      "anomaly_en": "Placeholder anomaly",
+      "gauge": 120,
+      "max_rounds": 5,
+      "categories": [
+        "digital",
+        "ai",
+        "making",
+        "computing"
+      ],
+      "mission_types": [
+        "pixel_art",
+        "choice4",
+        "ox"
+      ],
+      "difficulty": "hard",
+      "egg_slot": "stage6",
+      "first_clear_egg": "rare",
+      "first_clear_cells_by_stars": [
+        13,
+        22,
+        31
+      ],
+      "unlocks": [],
+      "dialogue": null,
+      "enemy_sprite": "anomaly_c4s6.png (placeholder: uses c1s6 until the new art is added)",
+      "map_position_percent": null
+    },
+    {
+      "id": "c4s7",
+      "chapter": 4,
+      "order": 7,
+      "is_boss": true,
+      "name_ko": "구름 가면",
+      "name_en": "Cloud Mask",
+      "anomaly_ko": "준비 중인 이상 현상",
+      "anomaly_en": "Placeholder anomaly",
+      "gauge": 140,
+      "max_rounds": 6,
+      "categories": [
+        "digital",
+        "ai",
+        "making",
+        "computing"
+      ],
+      "mission_types": [
+        "pixel_art",
+        "choice4",
+        "ox",
+        "puzzle"
+      ],
+      "difficulty": "hard",
+      "egg_slot": "boss",
+      "first_clear_egg": "epic",
+      "first_clear_cells_by_stars": [
+        13,
+        22,
+        31
+      ],
+      "unlocks": [],
+      "dialogue": null,
+      "enemy_sprite": "anomaly_c4s7.png (placeholder: uses c1s7 until the new art is added)",
+      "map_position_percent": null
+    },
+    {
+      "id": "c5s1",
+      "chapter": 5,
+      "order": 1,
+      "is_boss": false,
+      "name_ko": "코덱스의 성소 1",
+      "name_en": "Codex's Sanctuary 1",
+      "anomaly_ko": "준비 중인 이상 현상",
+      "anomaly_en": "Placeholder anomaly",
+      "gauge": 90,
+      "max_rounds": 4,
+      "categories": [
+        "digital",
+        "ai",
+        "making",
+        "computing"
+      ],
+      "mission_types": [
+        "choice4",
+        "ox",
+        "order",
+        "command_order",
+        "pixel_art",
+        "puzzle",
+        "keyword"
+      ],
+      "difficulty": "hard",
+      "egg_slot": "stage1",
+      "first_clear_egg": null,
+      "first_clear_cells_by_stars": [
+        15,
+        25,
+        35
+      ],
+      "unlocks": [],
+      "dialogue": null,
+      "enemy_sprite": "anomaly_c5s1.png (placeholder: uses c1s1 until the new art is added)",
+      "map_position_percent": null
+    },
+    {
+      "id": "c5s2",
+      "chapter": 5,
+      "order": 2,
+      "is_boss": false,
+      "name_ko": "코덱스의 성소 2",
+      "name_en": "Codex's Sanctuary 2",
+      "anomaly_ko": "준비 중인 이상 현상",
+      "anomaly_en": "Placeholder anomaly",
+      "gauge": 100,
+      "max_rounds": 4,
+      "categories": [
+        "digital",
+        "ai",
+        "making",
+        "computing"
+      ],
+      "mission_types": [
+        "choice4",
+        "ox",
+        "order",
+        "command_order",
+        "pixel_art",
+        "puzzle",
+        "keyword"
+      ],
+      "difficulty": "hard",
+      "egg_slot": "stage2",
+      "first_clear_egg": null,
+      "first_clear_cells_by_stars": [
+        15,
+        25,
+        35
+      ],
+      "unlocks": [],
+      "dialogue": null,
+      "enemy_sprite": "anomaly_c5s2.png (placeholder: uses c1s2 until the new art is added)",
+      "map_position_percent": null
+    },
+    {
+      "id": "c5s3",
+      "chapter": 5,
+      "order": 3,
+      "is_boss": false,
+      "name_ko": "코덱스의 성소 3",
+      "name_en": "Codex's Sanctuary 3",
+      "anomaly_ko": "준비 중인 이상 현상",
+      "anomaly_en": "Placeholder anomaly",
+      "gauge": 110,
+      "max_rounds": 5,
+      "categories": [
+        "digital",
+        "ai",
+        "making",
+        "computing"
+      ],
+      "mission_types": [
+        "choice4",
+        "ox",
+        "order",
+        "command_order",
+        "pixel_art",
+        "puzzle",
+        "keyword"
+      ],
+      "difficulty": "hard",
+      "egg_slot": "stage3",
+      "first_clear_egg": "rare",
+      "first_clear_cells_by_stars": [
+        15,
+        25,
+        35
+      ],
+      "unlocks": [],
+      "dialogue": null,
+      "enemy_sprite": "anomaly_c5s3.png (placeholder: uses c1s3 until the new art is added)",
+      "map_position_percent": null
+    },
+    {
+      "id": "c5s4",
+      "chapter": 5,
+      "order": 4,
+      "is_boss": false,
+      "name_ko": "코덱스의 성소 4",
+      "name_en": "Codex's Sanctuary 4",
+      "anomaly_ko": "준비 중인 이상 현상",
+      "anomaly_en": "Placeholder anomaly",
+      "gauge": 110,
+      "max_rounds": 5,
+      "categories": [
+        "digital",
+        "ai",
+        "making",
+        "computing"
+      ],
+      "mission_types": [
+        "choice4",
+        "ox",
+        "order",
+        "command_order",
+        "pixel_art",
+        "puzzle",
+        "keyword"
+      ],
+      "difficulty": "hard",
+      "egg_slot": "stage4",
+      "first_clear_egg": null,
+      "first_clear_cells_by_stars": [
+        15,
+        25,
+        35
+      ],
+      "unlocks": [],
+      "dialogue": null,
+      "enemy_sprite": "anomaly_c5s4.png (placeholder: uses c1s4 until the new art is added)",
+      "map_position_percent": null
+    },
+    {
+      "id": "c5s5",
+      "chapter": 5,
+      "order": 5,
+      "is_boss": false,
+      "name_ko": "코덱스의 성소 5",
+      "name_en": "Codex's Sanctuary 5",
+      "anomaly_ko": "준비 중인 이상 현상",
+      "anomaly_en": "Placeholder anomaly",
+      "gauge": 120,
+      "max_rounds": 5,
+      "categories": [
+        "digital",
+        "ai",
+        "making",
+        "computing"
+      ],
+      "mission_types": [
+        "choice4",
+        "ox",
+        "order",
+        "command_order",
+        "pixel_art",
+        "puzzle",
+        "keyword"
+      ],
+      "difficulty": "hard",
+      "egg_slot": "stage5",
+      "first_clear_egg": null,
+      "first_clear_cells_by_stars": [
+        15,
+        25,
+        35
+      ],
+      "unlocks": [],
+      "dialogue": null,
+      "enemy_sprite": "anomaly_c5s5.png (placeholder: uses c1s5 until the new art is added)",
+      "map_position_percent": null
+    },
+    {
+      "id": "c5s6",
+      "chapter": 5,
+      "order": 6,
+      "is_boss": false,
+      "name_ko": "코덱스의 성소 6",
+      "name_en": "Codex's Sanctuary 6",
+      "anomaly_ko": "준비 중인 이상 현상",
+      "anomaly_en": "Placeholder anomaly",
+      "gauge": 130,
+      "max_rounds": 5,
+      "categories": [
+        "digital",
+        "ai",
+        "making",
+        "computing"
+      ],
+      "mission_types": [
+        "choice4",
+        "ox",
+        "order",
+        "command_order",
+        "pixel_art",
+        "puzzle",
+        "keyword"
+      ],
+      "difficulty": "hard",
+      "egg_slot": "stage6",
+      "first_clear_egg": "epic",
+      "first_clear_cells_by_stars": [
+        15,
+        25,
+        35
+      ],
+      "unlocks": [],
+      "dialogue": null,
+      "enemy_sprite": "anomaly_c5s6.png (placeholder: uses c1s6 until the new art is added)",
+      "map_position_percent": null
+    },
+    {
+      "id": "c5s7",
+      "chapter": 5,
+      "order": 7,
+      "is_boss": true,
+      "name_ko": "코덱스의 그림자 시험",
+      "name_en": "Codex's Shadow Trial",
+      "anomaly_ko": "준비 중인 이상 현상",
+      "anomaly_en": "Placeholder anomaly",
+      "gauge": 150,
+      "max_rounds": 6,
+      "categories": [
+        "digital",
+        "ai",
+        "making",
+        "computing"
+      ],
+      "mission_types": [
+        "choice4",
+        "ox",
+        "order",
+        "command_order",
+        "pixel_art",
+        "puzzle",
+        "keyword"
+      ],
+      "difficulty": "hard",
+      "egg_slot": "boss",
+      "first_clear_egg": "epic",
+      "first_clear_cells_by_stars": [
+        15,
+        25,
+        35
+      ],
+      "unlocks": [],
+      "dialogue": null,
+      "enemy_sprite": "anomaly_c5s7.png (placeholder: uses c1s7 until the new art is added)",
       "map_position_percent": null
     }
   ]

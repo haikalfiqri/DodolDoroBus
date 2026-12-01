@@ -11,10 +11,12 @@ import { stageBg } from '../ui/stageBg'
  */
 export async function hubScreen(body: HTMLElement): Promise<void> {
   const me = getMe()!
-  const [chapters, stages] = await Promise.all([api.chapters(), api.stages(1)])
+  const chapters = await api.chapters()
+  // the chapter the student is on: the first open one that is not finished (or the last open one)
+  const ch1 = chapters.find((c) => !c.locked && c.cleared < c.total) ?? [...chapters].reverse().find((c) => !c.locked) ?? chapters[0]
+  const stages = await api.stages(ch1.id)
   const p = me.partner!
-  const ch1 = chapters[0]
-  setChapterProgress(ch1.cleared)
+  setChapterProgress(ch1.cleared, ch1.id, ch1.total)
   const next = stages.find((s) => !s.locked && !s.firstCleared) ?? null
   const shown = next ?? stages[stages.length - 1]
   let filter = 'all'
@@ -31,10 +33,10 @@ export async function hubScreen(body: HTMLElement): Promise<void> {
         <div class="mg-thumb" id="heroBg"><span class="mg-new">NEW</span>
           <div class="mg-pet pv-halo" style="--mc:${MOOD_COL[p.mood] ?? '#86EFAC'}">${petImg(p.speciesId, p.form)}</div>
           <div class="mg-vs">VS</div><div class="mg-an ${shown.isBoss ? 'boss' : ''}">${anomalySprite(shown.id, shown.isBoss)}</div></div>
-        <div class="mg-meta"><b>스토리 배틀</b> | 1장 ${esc(ch1.nameKo)} | 약 3분</div>
+        <div class="mg-meta"><b>스토리 배틀</b> | ${ch1.id}장 ${esc(ch1.nameKo)} | 약 3분</div>
         <h3>코덱스의 시험</h3>
         <p>도로랜드 신입사원이 되어, 나의 펫과 함께 코덱스의 시험을 풀어나가요. 알을 모아 펫을 키워요!</p>
-        <div class="mg-foot"><span>1장 ${ch1.cleared} / ${ch1.total} · ${esc(p.nickname)} Lv.${p.level}</span>${me.today.firstClearBonusAvailable ? '<span class="pv-bonus">🎁 오늘 첫 클리어 +5셀</span>' : '<span class="pv-bonus off">오늘 보너스 받음</span>'}</div>
+        <div class="mg-foot"><span>${ch1.id}장 ${ch1.cleared} / ${ch1.total} · ${esc(p.nickname)} Lv.${p.level}</span>${me.today.firstClearBonusAvailable ? '<span class="pv-bonus">🎁 오늘 첫 클리어 +5셀</span>' : '<span class="pv-bonus off">오늘 보너스 받음</span>'}</div>
         <button class="pv-btn w" data-act="play">${ch1.cleared ? '이어하기' : '시작하기'}${next ? ` · ${esc(next.nameKo)}` : ''}</button></article>` : ''}
       ${show('typing') ? `<article class="mg-card">
         <div class="mg-thumb ph"><span class="mg-ev">🏆 이벤트</span>[ DOROBUS 썸네일 ]</div>

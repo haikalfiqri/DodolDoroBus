@@ -6,7 +6,7 @@
 import type { PoolClient } from 'pg'
 import { q, one, tx, kstDay, fail } from './db.js'
 import {
-  content, stageOf, speciesOf, student, toPet, clearedSet, addXp, giveEgg, placeEgg, changeCells,
+  content, stageOf, stageLocked, speciesOf, student, toPet, clearedSet, addXp, giveEgg, placeEgg, changeCells,
   pick, shuffle, type PetRow, type StageRow, type StudentRow,
 } from './game.js'
 import type * as T from '../src/types.js'
@@ -118,7 +118,7 @@ export async function startBattle(studentId: number, req: T.StartBattleReq): Pro
     if (!s.onboarded_at) fail(409, 'finish onboarding first')
     const st = stageOf(c, req.stageId)
     const cleared = await clearedSet(db, studentId)
-    if (st.ord > 1 && !cleared.has(`c${st.chapter_id}s${st.ord - 1}`)) fail(403, 'stage locked')
+    if (stageLocked(c, st, cleared)) fail(403, 'stage locked')
     let ghost: { id: number; questions: string[]; score: number } | null = null
     if (req.mode === 'GHOST') {
       if (!s.battle_room_unlocked_at) fail(403, '배틀룸은 1장 보스를 깨면 열려요')
@@ -257,7 +257,7 @@ export const UNLOCKS: Record<string, { add: string[]; ko: string[] }> = {
   c1s1: { add: ['room'], ko: ['🏠 마이룸이 열렸어요', '🛍 자일로 상점이 열렸어요'] },
   c1s2: { add: ['quests', 'hint'], ko: ['🔎 리코의 분석 (힌트)이 열렸어요'] },
   c1s3: { add: ['nest'], ko: ['🪺 둥지가 열렸어요: 맞힌 문제가 알을 따뜻하게 해요'] },
-  c1s7: { add: ['battle_room'], ko: ['⚔ 배틀룸이 열렸어요', '🪺 둥지 2칸', '📖 2장이 곧 열려요'] },
+  c1s7: { add: ['battle_room'], ko: ['⚔ 배틀룸이 열렸어요', '🪺 둥지 2칸', '📖 2장이 열렸어요'] },
 }
 
 /**

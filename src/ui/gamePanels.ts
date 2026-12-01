@@ -12,7 +12,7 @@ import { go } from '../main'
 export type Tab = 'map' | 'room' | 'bag' | 'quests' | 'shop' | 'battleroom' | 'report' | 'mail'
 
 /** Dark tab bar with the game areas; locked areas show 🔒 and explain how to open them. */
-export function gameTabs(me: Me, active: Tab, cleared = 0): string {
+export function gameTabs(me: Me, active: Tab, progress = '1장 · 0 / 7'): string {
   const tabs: [Tab, string, string, boolean, string][] = [
     ['map', '🗺', '지도', false, ''],
     ['room', '📖', '도감', !me.unlocked.myRoom, '1스테이지를 깨면 열려요'],
@@ -21,7 +21,7 @@ export function gameTabs(me: Me, active: Tab, cleared = 0): string {
     ['battleroom', '⚔', '배틀룸', !me.battleRoomUnlocked, '1장 보스를 깨면 열려요'],
     ['report', '📊', '리포트', false, ''],
   ]
-  return `<div class="pv-gbar"><span class="pv-ttl">코덱스의 시험<small>1장 · ${cleared} / 7</small></span>
+  return `<div class="pv-gbar"><span class="pv-ttl">코덱스의 시험<small>${esc(progress)}</small></span>
     ${tabs.map(([id, ic, ko, lock, why]) => `<button class="pv-gtab ${active === id ? 'on' : ''} ${lock ? 'lock' : ''}" data-act="tab" data-to="${id}" ${lock ? `data-why="${esc(why)}"` : ''}>${lock ? '🔒' : ic} ${ko}</button>`).join('')}</div>`
 }
 

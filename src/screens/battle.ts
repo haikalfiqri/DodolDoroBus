@@ -13,7 +13,8 @@ import { paintScene } from '../ui/stageBg'
  */
 export async function battleScreen(body: HTMLElement, params: Record<string, string>): Promise<void> {
   const me = getMe()!
-  const [stages, start] = await Promise.all([api.stages(1), api.startBattle(params.ghost ? { stageId: params.stageId, petId: me.partner!.id, mode: 'GHOST', ghostOf: params.ghost } : { stageId: params.stageId, petId: me.partner!.id, mode: 'STORY' })])
+  const chN = Number(/^c(\d+)s/.exec(params.stageId)?.[1] ?? 1)
+  const [stages, start] = await Promise.all([api.stages(chN), api.startBattle(params.ghost ? { stageId: params.stageId, petId: me.partner!.id, mode: 'GHOST', ghostOf: params.ghost } : { stageId: params.stageId, petId: me.partner!.id, mode: 'STORY' })])
   const stage = stages.find((s) => s.id === params.stageId) as StageSummary
   let state: BattleState = start.state
   let question: Question | null = null
@@ -27,7 +28,7 @@ export async function battleScreen(body: HTMLElement, params: Record<string, str
   const say = (t: string) => t.replaceAll('{pet}', state.pet.nickname).replaceAll('{player}', me.nickname)
 
   body.innerHTML = `<div class="battle">
-    <div class="btop"><span>${state.ghost ? `👻 ${esc(state.ghost.nickname)}의 기록 ${state.ghost.score}점에 도전 · ` : '1장 · '}${esc(stage.nameKo)}</span><span class="c" id="round"></span>
+    <div class="btop"><span>${state.ghost ? `👻 ${esc(state.ghost.nickname)}의 기록 ${state.ghost.score}점에 도전 · ` : `${chN}장 · `}${esc(stage.nameKo)}</span><span class="c" id="round"></span>
       <div class="timer" id="tmr" style="visibility:hidden"><span id="tl"></span><div class="tb"><i id="tf"></i></div><b id="ts"></b></div>
       <button class="tb-btn" data-act="sound" id="snd">${sfx.on ? '🔊' : '🔇'}</button><button class="tb-btn" data-act="report" title="문제 신고">🚩</button><button class="tb-btn" data-act="exit">나가기</button></div>
     <div class="scene ${stage.isBoss ? 'boss' : ''}" id="scene">

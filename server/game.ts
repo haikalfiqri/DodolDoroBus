@@ -52,6 +52,18 @@ export function content(): Promise<Content> {
   return cache
 }
 export const stageOf = (c: Content, id: string) => c.stages.find((s) => s.id === id) ?? fail(404, 'no stage ' + id)
+/** The stage that must be cleared before `st` opens: the previous stage, or for stage 1 the previous chapter's boss. */
+export function prevStageId(c: Content, st: StageRow): string | null {
+  if (st.ord > 1) return `c${st.chapter_id}s${st.ord - 1}`
+  const before = c.stages.filter((x) => x.chapter_id === st.chapter_id - 1)
+  return before.length ? before.reduce((a, b) => (b.ord > a.ord ? b : a)).id : null
+}
+/** Locked = its chapter is not playable yet, or the stage before it is not cleared. */
+export function stageLocked(c: Content, st: StageRow, cleared: { has(id: string): boolean }): boolean {
+  if (c.chapters.find((ch) => ch.id === st.chapter_id)?.status !== 'playable') return true
+  const prev = prevStageId(c, st)
+  return !!prev && !cleared.has(prev)
+}
 export const speciesOf = (c: Content, id: string) => c.species.find((s) => s.id === id) ?? fail(500, 'unknown species ' + id)
 
 /* ---------- students ---------- */
@@ -83,7 +95,7 @@ export function moodOf(p: PetRow, s: StudentRow, c: Content, cleared: Set<string
   if (daysBetween(p.last_fed_on ?? p.born_on, d) >= 2) return 'sad'
   if (s.three_star_day === d) return 'harmony'
   if (p.last_fed_on === d) return 'calm'
-  const open = c.stages.filter((st) => st.chapter_id === 1).some((st) => !cleared.has(st.id) && (st.ord === 1 || cleared.has(`c${st.chapter_id}s${st.ord - 1}`)))
+  const open = c.stages.some((st) => !cleared.has(st.id) && !stageLocked(c, st, cleared))
   return open ? 'curious' : 'calm'
 }
 export function toPet(c: Content, p: PetRow, s: StudentRow, cleared: Set<string>, inBattle = false): T.Pet {

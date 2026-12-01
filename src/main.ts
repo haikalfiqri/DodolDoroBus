@@ -19,18 +19,19 @@ import { gameTabs, questPopup, type Tab } from './ui/gamePanels'
 
 /** A screen draws into `body` (the area under the top bar). */
 export type Screen = (body: HTMLElement, params: Record<string, string>) => Promise<void> | void
-const SCREENS: Record<string, { fn: Screen; bar: boolean; flush?: boolean }> = {
+/** fixed: the page fills the window under the top bar and never scrolls (long content uses tabs inside it). */
+const SCREENS: Record<string, { fn: Screen; bar: boolean; flush?: boolean; fixed?: boolean }> = {
   login: { fn: loginScreen, bar: false, flush: true },
   onboarding: { fn: onboardingScreen, bar: false, flush: true },
   hub: { fn: hubScreen, bar: true, flush: true },
-  map: { fn: mapScreen, bar: true },
+  map: { fn: mapScreen, bar: true, flush: true, fixed: true },
   battle: { fn: battleScreen, bar: false, flush: true },
   room: { fn: roomScreen, bar: true },
   bag: { fn: bagScreen, bar: true },
   mail: { fn: mailScreen, bar: true },
   shop: { fn: shopScreen, bar: true },
   report: { fn: reportScreen, bar: true },
-  admin: { fn: adminScreen, bar: true },
+  admin: { fn: adminScreen, bar: true, fixed: true },
   battleroom: { fn: battleRoomScreen, bar: true },
 }
 
@@ -39,13 +40,15 @@ const BAND: Record<string, [string, string]> = {
   mail: ['우편함', '코덱스의 시험 보상은 모두 우편함으로 와요. 받기를 누르면 셀이 들어와요.'],
   report: ['보이드 리포트', '이번 주 DIMC 분야별 정답률을 지난주와 비교해요.'],
   battleroom: ['배틀룸', '주간 시험과 친구 기록 도전. 같은 시간에 접속하지 않아도 돼요.'],
-  admin: ['관리자 · 코덱스의 시험', '문제 · 신고 · 확률 · 설정을 코드 없이 관리해요.'],
 }
 /** Screens that show the game tab bar under the DOROBUS header. */
 const GAME_TABS: Record<string, Tab> = { map: 'map', room: 'room', bag: 'bag', shop: 'shop', report: 'report', battleroom: 'battleroom', mail: 'mail' }
-let chapterCleared: number | null = null
-/** hub/map call this so the tab bar can show "1장 · x / 7" */
-export function setChapterProgress(n: number): void { chapterCleared = n; const t = document.querySelector('.pv-ttl small'); if (t) t.textContent = `1장 · ${n} / 7` }
+let chapterProgress = '1장 · 0 / 7'
+/** hub/map call this so the tab bar can show "2장 · x / 7" */
+export function setChapterProgress(n: number, ch = 1, total = 7): void {
+  chapterProgress = `${ch}장 · ${n} / ${total}`
+  const t = document.querySelector('.pv-ttl small'); if (t) t.textContent = chapterProgress
+}
 
 let me: Me | null = null
 export const getMe = () => me
@@ -91,7 +94,7 @@ function drawBar(): void {
       </div>
     </div></div></div>
     ${student && !tab ? `<nav class="site-nav">${NAV.map((n) => `<a class="${n === '미니게임' ? 'on' : ''}" data-act="${n === '미니게임' ? 'home' : 'dorobus'}">${n}</a>`).join('')}</nav>` : ''}</div></header>
-    ${student && tab ? gameTabs(me, tab, chapterCleared ?? 0) : ''}`
+    ${student && tab ? gameTabs(me, tab, chapterProgress) : ''}`
   const b = BAND[current]
   band.innerHTML = b ? `<div class="band"><div class="wrap"><h1>${b[0]}</h1><p>${b[1]}</p></div></div>` : ''
 }
@@ -131,6 +134,7 @@ export async function go(name: string, params: Record<string, string> = {}): Pro
   location.hash = name === 'login' ? '' : name
   body.className = 'body' + (s.flush ? ' flush' : '') + (BAND[name] ? ' banded' : '')
   frame.classList.toggle('full', !s.bar)   // battle, login, onboarding keep the full-window game look
+  frame.classList.toggle('fixed', !!s.fixed)
   body.innerHTML = '<div class="empty">불러오는 중…</div>'
   body.onclick = null
   document.getElementById('modal')?.remove()

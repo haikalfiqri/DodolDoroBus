@@ -459,3 +459,31 @@ table.t tr.hidden td { color: var(--mute); }
 img.enemy { object-position: bottom; }
 /* the boss is dark, so it gets a purple glow and is drawn bigger */
 img.enemy.boss { filter: drop-shadow(0 0 10px #a78bfacc); transform: scale(1.25); transform-origin: bottom center; }
+
+/* ===== admin: fixed page with sub-tabs (nothing scrolls the page; a very long table scrolls inside its own area) ===== */
+.adm-fix { height: 100%; min-height: 0; display: flex; flex-direction: column; }
+.adm-top { flex: none; margin-bottom: 10px; flex-wrap: wrap; gap: 8px; }
+.adm-top h2 { margin: 0; }
+.adm-sub { flex: none; display: flex; gap: 6px; flex-wrap: wrap; padding: 8px 0 12px; border-bottom: 1px solid var(--line, #d9e5f4); margin-bottom: 12px; }
+.adm-subtab { height: 38px; padding: 0 14px; border-radius: 10px; border: 1.5px solid var(--line, #d9e5f4); background: #fff; font-weight: 700; font-size: 13px; font-family: inherit; color: #3d4c66; cursor: pointer; }
+.adm-subtab.on { background: #1c3358; border-color: #1c3358; color: #fff; }
+.adm-main { flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin; }
+.adm-chips { display: flex; gap: 6px; margin-bottom: 10px; }
+.adm-chip { height: 34px; min-width: 56px; padding: 0 12px; border-radius: 99px; border: 1.5px solid var(--line, #d9e5f4); background: #fff; font-weight: 800; font-size: 13px; font-family: inherit; cursor: pointer; }
+.adm-chip.on { background: #e8f1ff; border-color: #3b82f6; color: #1d4ed8; }
+.adm-pager { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.adm-split { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 14px; height: 100%; min-height: 0; }
+.adm-list { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.adm-listbody { flex: 1; min-height: 0; overflow: auto; display: grid; gap: 8px; align-content: start; }
+.adm-detail { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.adm-who { flex: none; }
+.adm-who h3 { margin: 0 0 4px; }
+.adm-panel { flex: 1; min-height: 0; overflow: auto; }
+.adm-stages { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+.adm-stage { display: flex; flex-direction: column; gap: 2px; padding: 8px; border-radius: 10px; border: 1px solid var(--line, #d9e5f4); background: #fff; min-width: 0; }
+.adm-stage .small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.adm-stage.done { background: #dcfce7; border-color: #86efac; }
+.adm-stage .st { color: #d97706; }
+.adm-dex { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.adm-eggh { display: inline-block; width: 16px; height: 19px; vertical-align: -4px; margin-right: 3px; }
+@media (max-width: 900px) { .adm-split { grid-template-columns: 1fr; height: auto; } .adm-stages { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
