@@ -4,7 +4,7 @@ import type { Pet, Rarity, StageSummary } from '../types'
 import { esc, modal, closeModal, onAct, stars, toast } from '../ui/dom'
 import { anomalySprite, CAT_KO, eggSprite, isPlaceholderEnemy, petImg, RARITY_COL, RARITY_KO, TYPE_KO } from '../ui/sprites'
 import { getMe, go, refreshMe, setChapterProgress } from '../main'
-import { mapBgSwiper, preloadStageBgs, stageBg } from '../ui/stageBg'
+import { mapBgSwiper, preloadStageBgs } from '../ui/stageBg'
 import { panelHandlers, partnerPanel, questCard, todayPanel } from '../ui/gamePanels'
 
 /**
@@ -19,11 +19,11 @@ const CH: Record<number, ChapterInfo> = {
   2: { place: '하모니아', story: '하모니아의 거대한 음악 기계가 멈췄어요. 순서가 뒤엉킨 부품을 하나씩 바로잡아요.', mission: '명령 블록 (순서)',
     eggs: ['uncommon', 'rare', 'epic'], bg: 'act2', pos: [[10, 78], [24, 60], [36, 80], [50, 64], [64, 82], [77, 62], [50, 30]] },
   3: { place: '회전목마', story: '회전목마가 기억을 뒤죽박죽 돌려요. 엉망처럼 보이는 것 속에서 패턴을 찾아요.', mission: '패턴 · 순서 퍼즐',
-    eggs: ['rare', 'rare', 'epic'], bg: 'act2', pos: [[8, 70], [22, 84], [36, 66], [50, 82], [62, 62], [74, 80], [86, 52]] },
+    eggs: ['rare', 'rare', 'epic'], bg: 'act3', pos: [[8, 70], [22, 84], [36, 66], [50, 82], [62, 62], [74, 80], [86, 52]] },
   4: { place: '관람차', story: '관람차 꼭대기에서 공원의 숨은 그림이 구름처럼 흩어져 보여요. 작은 조각으로 그림을 완성해요.', mission: '픽셀 아트',
-    eggs: ['rare', 'rare', 'epic'], bg: 'act3', pos: [[12, 84], [26, 70], [40, 84], [52, 68], [62, 84], [72, 66], [72, 24]] },
+    eggs: ['rare', 'rare', 'epic'], bg: 'act4', pos: [[12, 84], [26, 70], [40, 84], [52, 68], [62, 84], [72, 66], [72, 24]] },
   5: { place: '코덱스의 성소', story: '코덱스의 마지막 시험. 신입사원들은 자연과의 약속을 지켰을까요?', mission: '모든 미션 종합',
-    eggs: ['rare', 'epic', 'epic'], bg: 'act4', pos: [[8, 86], [20, 70], [32, 86], [44, 72], [56, 88], [66, 70], [80, 70]] },
+    eggs: ['rare', 'epic', 'epic'], bg: 'act5', pos: [[8, 86], [20, 70], [32, 86], [44, 72], [56, 88], [66, 70], [80, 70]] },
 }
 const CH_NAMES: Record<number, string> = { 1: '신비한 초대, 사파리', 2: '멈춰버린 기계의 노래', 3: '잊혀진 시간 속으로', 4: '구름을 넘어 진실 속으로', 5: '코덱스의 선택' }
 const DIFF_KO: Record<string, string> = { easy: '쉬움', normal: '보통', hard: '어려움' }
@@ -106,17 +106,14 @@ export async function mapScreen(body: HTMLElement, params: Record<string, string
     </div>`
 
     const bg = mapBgSwiper(body.querySelector<HTMLElement>('.mp')!)
-    if (n === 1) {
-      void bg.show((chNext ?? stages[0])?.id ?? c.bg, true)
-      preloadStageBgs(stages.map((s) => s.id))
-      let peekT = 0
-      body.querySelectorAll<HTMLElement>('.mp-node').forEach((el) => {
-        const peek = () => { clearTimeout(peekT); peekT = window.setTimeout(() => void bg.show(el.dataset.id!), 70) }
-        el.addEventListener('mouseenter', peek); el.addEventListener('focus', peek)
-      })
-    } else {
-      void stageBg(`ch${n}`).then((own) => bg.show(own ? `ch${n}` : c.bg, true))
-    }
+    // every stage has its own picture (src/ui/stageBg.ts); hovering a stage swipes to it
+    void bg.show((chNext ?? stages[0])?.id ?? c.bg, true)
+    preloadStageBgs(stages.map((s) => s.id))
+    let peekT = 0
+    body.querySelectorAll<HTMLElement>('.mp-node').forEach((el) => {
+      const peek = () => { clearTimeout(peekT); peekT = window.setTimeout(() => void bg.show(el.dataset.id!), 70) }
+      el.addEventListener('mouseenter', peek); el.addEventListener('focus', peek)
+    })
   }
 
   function switchCh(el: HTMLElement) { const k = Number(el.dataset.ch); if (k && k !== currentCh) { currentCh = k; draw() } }
