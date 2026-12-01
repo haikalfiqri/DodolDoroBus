@@ -2,28 +2,43 @@ import { api, type AdminQuestion, type AdminStudent } from '../api'
 import { $, esc, modal, closeModal, onAct, toast, showError } from '../ui/dom'
 import { CAT_KO, TYPE_KO, RARITY_KO, RARITY_COL, FORM_KO, eggSprite, petImg } from '../ui/sprites'
 
-let tab: 'dash' | 'questions' | 'reports' | 'settings' | 'students' | 'sql' = 'dash'
+type MainTab = 'dash' | 'questions' | 'reports' | 'settings' | 'students' | 'sql'
+let tab: MainTab = 'dash'
+/** Long pages are split into sub-tabs so the admin page never scrolls (fixed layout). */
+let sub: Record<string, string> = { dash: 'overview', students: 'story', settings: 'drop' }
+let chap = 1 // chapter picked in 스토리 진행 and 게임 설정
+let qPage = 0
+const Q_PER_PAGE = 8
 let stuSearch = ''
 let stuId: number | null = null
 const LEVEL_OF: Record<string, number> = { baby: 1, junior: 4, adult: 7, shining: 10 }
 const UNLOCK_KO: Record<string, string> = { room: '마이룸·상점', quests: '퀘스트', hint: '힌트', nest: '둥지', battle_room: '배틀룸' }
 const filters: Record<string, string> = { status: '', category: '', type: '', search: '' }
 const STATUS_KO: Record<string, string> = { draft: '초안', approved: '승인', hidden: '숨김' }
+const MAINS: [MainTab, string][] = [['dash', '📊 현황'], ['questions', '📝 문제 관리'], ['reports', '🚩 신고'], ['settings', '⚙ 게임 설정'], ['students', '👤 학생 도구'], ['sql', '🧪 SQL 실험실']]
+const SUBS: Record<string, [string, string][]> = {
+  dash: [['overview', '한눈에 보기'], ['progress', '학생 진행']],
+  students: [['story', '📖 스토리 진행'], ['egg', '🥚 알 주기'], ['dex', '🐾 도감 열기'], ['owned', '🧸 가진 펫'], ['pity', '🎲 신화 알 테스트']],
+  settings: [['stage', '🗺 스테이지'], ['first', '🥚 첫 클리어 알'], ['drop', '🎲 드롭 확률'], ['shop', '🛍 상점 가격']],
+}
+const SLOT_KO: Record<string, string> = { stage1: '1스테이지', stage2: '2스테이지', stage3: '3스테이지', stage4: '4스테이지', stage5: '5스테이지', stage6: '6스테이지', boss: '보스' }
+const chips = (act: string, cur: number) => `<div class="adm-chips">${[1, 2, 3, 4, 5].map((n) => `<button class="adm-chip ${n === cur ? 'on' : ''}" data-act="${act}" data-n="${n}">${n}장</button>`).join('')}</div>`
 
-/** DORO operator page: question management (draft -> approved / hidden), reports, and live SQL stats. */
+/** DORO operator page: question management (draft -> approved / hidden), reports, settings, student tools and live SQL stats. */
 export async function adminScreen(body: HTMLElement): Promise<void> {
   const draw = async () => {
-    const head = `<div class="row between" style="margin-bottom:12px"><h2>🛠 코덱스의 시험 · 운영 관리</h2>
-      <div class="tabs" style="margin:0"><button class="tab ${tab === 'dash' ? 'on' : ''}" data-act="tab" data-t="dash">📊 현황</button>
-      <button class="tab ${tab === 'questions' ? 'on' : ''}" data-act="tab" data-t="questions">📝 문제 관리</button>
-      <button class="tab ${tab === 'reports' ? 'on' : ''}" data-act="tab" data-t="reports">🚩 신고</button>
-      <button class="tab ${tab === 'settings' ? 'on' : ''}" data-act="tab" data-t="settings">⚙ 게임 설정</button>
-      <button class="tab ${tab === 'students' ? 'on' : ''}" data-act="tab" data-t="students">👤 학생 도구</button>
-      <button class="tab ${tab === 'sql' ? 'on' : ''}" data-act="tab" data-t="sql">🧪 SQL 실험실</button></div></div>`
+    const subs = SUBS[tab]
+    body.innerHTML = `<div class="adm-fix">
+      <div class="row between adm-top"><h2>🛠 코덱스의 시험 · 운영 관리</h2>
+        <div class="tabs" style="margin:0">${MAINS.map(([k, ko]) => `<button class="tab ${tab === k ? 'on' : ''}" data-act="tab" data-t="${k}">${ko}</button>`).join('')}</div></div>
+      ${subs ? `<nav class="adm-sub" aria-label="하위 탭">${subs.map(([k, ko]) => `<button class="adm-subtab ${sub[tab] === k ? 'on' : ''}" data-act="sub" data-s="${k}">${ko}</button>`).join('')}</nav>` : ''}
+      <div class="adm-main"><div class="empty">불러오는 중…</div></div></div>`
+    const main = $<HTMLElement>('.adm-main', body)
+    const s2 = sub[tab]
     if (tab === 'dash') {
       const s = await api.admin.stats()
       const t = s.totals
-      body.innerHTML = head + `<div class="adm">
+      main.innerHTML = s2 === 'overview' ? `<div class="adm">
         <div class="tiles">${[['학생', t.students], ['승인된 문제', t.approved], ['초안', t.drafts], ['미확인 신고', t.reports], ['배틀', t.battles], ['답한 문제', t.answers], ['펫', t.pets], ['부화한 알', t.hatched]].map(([k, v]) => `<div class="tile"><small>${k}</small><b>${v}</b></div>`).join('')}</div>
         <div class="grid2"><div class="box"><h3>분야별 (DIMC) <small>문제 수 · 학생 정답률</small></h3>
             <table class="t"><tr><th>분야</th><th>승인 문제</th><th>정답률</th></tr>${s.byCat.map((c: any) => `<tr><td>${c.name_ko}</td><td>${c.approved}</td><td>${c.accuracy}%</td></tr>`).join('')}</table>
@@ -34,117 +49,132 @@ export async function adminScreen(body: HTMLElement): Promise<void> {
             <table class="t"><tr><th>문제</th><th>답변</th><th>정답률</th></tr>${s.hardest.map((h: any) => `<tr><td>${esc(h.prompt)}</td><td>${h.answered}</td><td>${h.accuracy}%</td></tr>`).join('') || '<tr><td colspan="3" class="mute">아직 데이터가 없어요</td></tr>'}</table>
             <div class="sql">SELECT q.prompt, count(*), avg(t.is_correct::int) FROM battle_turns t
   JOIN questions q ON q.id = t.question_id GROUP BY q.id HAVING count(*) >= 2
-  ORDER BY 3 LIMIT 5</div></div></div>
-        <div class="box"><h3>학생 진행 <small>stage_progress · pets</small></h3><table class="t"><tr><th>닉네임</th><th>아이디</th><th>클리어 스테이지</th><th>펫</th><th>셀</th></tr>
-          ${s.students.map((x: any) => `<tr><td>${esc(x.nickname)}</td><td>${esc(x.username)}</td><td>${x.stages} / 7</td><td>${x.pets}</td><td>${x.cells}</td></tr>`).join('')}</table></div></div>`
+  ORDER BY 3 LIMIT 5</div></div></div></div>`
+        : `<div class="box"><h3>학생 진행 <small>stage_progress · pets (1~5장, 모두 35 스테이지)</small></h3><table class="t"><tr><th>닉네임</th><th>아이디</th><th>클리어 스테이지</th><th>펫</th><th>셀</th></tr>
+          ${s.students.map((x: any) => `<tr><td>${esc(x.nickname)}</td><td>${esc(x.username)}</td><td>${x.stages} / 35</td><td>${x.pets}</td><td>${x.cells}</td></tr>`).join('')}</table></div>`
     } else if (tab === 'questions') {
       const rows = await api.admin.questions(filters)
-      body.innerHTML = head + `<div class="row" style="margin-bottom:10px">
+      const pages = Math.max(1, Math.ceil(rows.length / Q_PER_PAGE))
+      qPage = Math.min(qPage, pages - 1)
+      const shown = rows.slice(qPage * Q_PER_PAGE, (qPage + 1) * Q_PER_PAGE)
+      main.innerHTML = `<div class="row" style="margin-bottom:10px">
           <select class="inp" style="width:auto" data-f="status"><option value="">모든 상태</option>${Object.entries(STATUS_KO).map(([k, v]) => `<option value="${k}" ${filters.status === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
           <select class="inp" style="width:auto" data-f="category"><option value="">모든 분야</option>${Object.entries(CAT_KO).map(([k, v]) => `<option value="${k}" ${filters.category === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
           <select class="inp" style="width:auto" data-f="type"><option value="">모든 유형</option>${Object.entries(TYPE_KO).map(([k, v]) => `<option value="${k}" ${filters.type === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
           <input class="inp" style="width:200px" placeholder="문제 검색" value="${esc(filters.search)}" data-f="search">
-          <span class="sp" style="flex:1"></span><button class="btn gold" data-act="new">+ 문제 추가</button></div>
-        <p class="small mute">${rows.length}개 · 승인된 문제만 배틀에 나와요. 학생 화면에는 정답이 절대 가지 않아요 (서버가 채점).</p>
+          <span class="sp" style="flex:1"></span>
+          <span class="small mute">${rows.length}개</span>
+          <button class="btn sm out" data-act="qpage" data-p="${qPage - 1}" ${qPage ? '' : 'disabled'} aria-label="이전 쪽">‹</button>
+          <b class="small">${qPage + 1} / ${pages}</b>
+          <button class="btn sm out" data-act="qpage" data-p="${qPage + 1}" ${qPage < pages - 1 ? '' : 'disabled'} aria-label="다음 쪽">›</button>
+          <button class="btn gold" data-act="new">+ 문제 추가</button></div>
         <table class="t"><tr><th>ID</th><th>분야</th><th>유형</th><th>문제</th><th>정답률</th><th>상태</th><th></th></tr>
-        ${rows.map((q) => `<tr class="${q.status}"><td class="small">${q.id}</td><td><span class="tag cat-${q.category_id}">${CAT_KO[q.category_id]}</span></td><td class="small">${TYPE_KO[q.mission_type_id]}</td>
+        ${shown.map((q) => `<tr class="${q.status}"><td class="small">${q.id}</td><td><span class="tag cat-${q.category_id}">${CAT_KO[q.category_id]}</span></td><td class="small">${TYPE_KO[q.mission_type_id]}</td>
           <td>${esc(q.prompt)}${q.reports ? ` <span class="tag" style="background:#fecaca">🚩${q.reports}</span>` : ''}</td><td class="small">${q.answered ? `${q.accuracy}% (${q.answered})` : '-'}</td>
           <td class="st-${q.status}">${STATUS_KO[q.status]}</td>
           <td style="white-space:nowrap">${q.status !== 'approved' ? `<button class="btn sm green" data-act="st" data-id="${q.id}" data-s="approved">승인</button>` : `<button class="btn sm out" data-act="st" data-id="${q.id}" data-s="hidden">숨김</button>`}
-            <button class="btn sm out" data-act="edit" data-id="${q.id}">수정</button></td></tr>`).join('')}</table>`
-      body.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-f]').forEach((el) => {
-        el.addEventListener(el.tagName === 'INPUT' ? 'change' : 'change', () => { filters[el.dataset.f!] = el.value; void draw() })
+            <button class="btn sm out" data-act="edit" data-id="${q.id}">수정</button></td></tr>`).join('')}</table>
+        <p class="small mute" style="margin:8px 0 0">승인된 문제만 배틀에 나와요. 학생 화면에는 정답이 절대 가지 않아요 (서버가 채점).</p>`
+      main.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-f]').forEach((el) => {
+        el.addEventListener('change', () => { filters[el.dataset.f!] = el.value; qPage = 0; void draw() })
       })
       ;(window as any).__rows = rows
     } else if (tab === 'students') {
       const list = await api.admin.students(stuSearch)
       if (stuId === null && list.length) stuId = list[0].id
       const d: AdminStudent | null = stuId === null ? null : await api.admin.student(stuId).catch(() => null)
-      const ord = (d?.stages ?? []).filter((s) => s.stars > 0).reduce((m, s) => Math.max(m, s.ord), 0)
       const owned = new Set((d?.pets ?? []).map((p) => p.speciesId))
       const rarities = ['common', 'uncommon', 'rare', 'epic', 'mythic'] as const
-      body.innerHTML = head + `<p class="small mute">테스트용 도구예요. 학생을 고르고 알·펫을 주거나 스토리 진행을 바꿔요. 바뀐 값은 바로 DB에 저장돼요 (학생은 새로고침하면 보여요).
-          드롭 확률은 <button class="btn sm out" data-act="tab" data-t="settings">⚙ 게임 설정</button> 탭에서 바꿔요.</p>
-        <div class="grid2" style="grid-template-columns:260px minmax(0,1fr);align-items:start">
-          <div class="box" style="display:grid;gap:8px;align-content:start">
+      let panel = ''
+      if (d && s2 === 'story') {
+        const inCh = d.stages.filter((s) => s.chapterId === chap)
+        const ord = inCh.filter((s) => s.stars > 0).reduce((m, s) => Math.max(m, s.ord), 0)
+        panel = `<h3>📖 스토리 진행</h3>${chips('stuCh', chap)}
+          <div class="adm-stages">${inCh.map((s) => `<div class="adm-stage ${s.stars ? 'done' : ''}"><b>${s.isBoss ? '👑 보스' : s.ord + '스테이지'}</b><span class="small mute">${esc(s.nameKo)}</span><span class="st">${s.stars ? '★'.repeat(s.stars) : '—'}</span></div>`).join('')}</div>
+          <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">
+            <select class="inp" style="width:auto" id="upTo">${[0, 1, 2, 3, 4, 5, 6, 7].map((n) => `<option value="${n}" ${n === ord ? 'selected' : ''}>${n === 0 ? (chap === 1 ? '처음부터 (진행 초기화)' : `${chap}장 시작 전 (${chap - 1}장까지 클리어)`) : n === 7 ? `${chap}장 보스까지 모두 클리어` : `${chap}장 ${n}스테이지까지 클리어`}</option>`).join('')}</select>
+            <select class="inp" style="width:auto" id="upStars">${[3, 2, 1].map((n) => `<option value="${n}">${'★'.repeat(n)}</option>`).join('')}</select>
+            <button class="btn" data-act="setProg">적용</button></div>
+          <p class="small mute">앞의 장은 모두 클리어, 이 장은 고른 스테이지까지 클리어, 그 뒤 기록은 지워요. 마이룸·상점·퀘스트·힌트·둥지·배틀룸도 실제 클리어와 똑같이 열리거나 닫혀요. 셀·알 보상은 주지 않아요.</p>`
+      } else if (d && s2 === 'egg') {
+        panel = `<h3>🥚 알 주기 <small>지금 가진 알 ${d.eggs.length}개</small></h3>
+          <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">
+            <select class="inp" style="width:auto" id="eggR">${rarities.map((r) => `<option value="${r}">${RARITY_KO[r]}</option>`).join('')}</select>
+            <input class="inp" style="width:70px" type="number" min="1" max="20" value="1" id="eggN"> 개
+            <label class="small"><input type="checkbox" id="eggReady" checked> 바로 부화할 수 있게</label>
+            <button class="btn" data-act="giveEgg">주기</button></div>
+          <div class="row" style="gap:10px;flex-wrap:wrap;margin-top:10px">${d.eggs.map((e) => `<div class="center small" style="width:64px"><div style="width:40px;height:44px;margin:auto">${eggSprite(e.rarity)}</div>
+            ${RARITY_KO[e.rarity]}<br><span class="mute">${e.ready ? '부화 가능' : `${e.warmth}/${e.warmthNeeded}`} · ${e.nestSlot === null ? '상자' : '둥지'}</span></div>`).join('') || '<span class="small mute">없음</span>'}</div>
+          <p class="small mute">알은 둥지가 열려 있으면 둥지로, 아니면 알 상자로 가요. 학생이 마이룸이나 가방에서 부화시켜요.</p>`
+      } else if (d && s2 === 'dex') {
+        panel = `<h3>🐾 도감 열기 <small>도감 ${owned.size} / ${d.species.length}</small></h3>
+          <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+            <span class="small">새 펫 모습</span><select class="inp" style="width:auto" id="petLv">${Object.entries(LEVEL_OF).map(([f, lv]) => `<option value="${lv}">${FORM_KO[f as 'baby']} (Lv.${lv})</option>`).join('')}</select>
+            <button class="btn gold" data-act="giveAll">📖 도감 모두 열기 (없는 펫 전부 주기)</button></div>
+          <div class="adm-dex">${d.species.map((sp) => `<button class="box" data-act="givePet" data-sp="${sp.id}" ${owned.has(sp.id) ? 'disabled' : ''}
+              style="padding:6px;text-align:center;cursor:${owned.has(sp.id) ? 'default' : 'pointer'};${owned.has(sp.id) ? '' : 'opacity:.55'};border-color:${RARITY_COL[sp.rarity]}">
+              <div style="width:48px;height:48px;margin:auto">${petImg(sp.id, 'baby')}</div><b class="small">${esc(sp.nameKo)}</b><br><span class="small" style="color:${RARITY_COL[sp.rarity]}">${RARITY_KO[sp.rarity]}</span>
+              <span class="small mute"> · ${owned.has(sp.id) ? '✓ 있음' : '+ 주기'}</span></button>`).join('')}</div>`
+      } else if (d && s2 === 'owned') {
+        panel = `<h3>🧸 가진 펫 <small>모습(레벨)을 바로 바꿀 수 있어요</small></h3>${d.pets.length ? `<table class="t"><tr><th></th><th>이름</th><th>종류</th><th>모습</th></tr>
+          ${d.pets.map((p) => `<tr><td style="width:44px"><div style="width:40px;height:40px">${petImg(p.speciesId, p.form)}</div></td><td>${p.isPartner ? '★ ' : ''}${esc(p.nickname)}</td><td class="small">${esc(d.species.find((s) => s.id === p.speciesId)?.nameKo ?? p.speciesId)}</td>
+            <td><select class="inp" style="width:auto" data-petlv="${p.id}">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((lv) => `<option value="${lv}" ${lv === p.level ? 'selected' : ''}>Lv.${lv} · ${FORM_KO[lv >= 10 ? 'shining' : lv >= 7 ? 'adult' : lv >= 4 ? 'junior' : 'baby']}</option>`).join('')}</select></td></tr>`).join('')}</table>` : '<p class="mute">아직 펫이 없어요.</p>'}`
+      } else if (d) {
+        panel = `<h3>🎲 신화 알 테스트 <small>코덱스의 호의 (보스 다시 깨기 50번이면 신화 확정)</small></h3>
+          <div class="row" style="gap:8px;align-items:center"><input class="inp" style="width:80px" type="number" min="0" max="49" id="pity" value="${d.mythicPity}"> / 50
+            <button class="btn out" data-act="setPity">저장</button></div>
+          <p class="small mute">49로 두면 다음 보스 ★★ 클리어에서 신화 알이 확정이에요. 어느 장의 보스든 같은 카운터를 써요.</p>`
+      }
+      main.innerHTML = `<div class="adm-split">
+          <div class="box adm-list">
             <input class="inp" id="stuQ" placeholder="아이디·닉네임 검색" value="${esc(stuSearch)}">
-            ${list.map((s) => `<button class="srow" data-act="pickStu" data-id="${s.id}" style="${s.id === stuId ? 'outline:3px solid var(--blue, #3b82f6)' : ''}">
+            <div class="adm-listbody">${list.map((s) => `<button class="srow" data-act="pickStu" data-id="${s.id}" style="${s.id === stuId ? 'outline:3px solid var(--blue, #3b82f6)' : ''}">
               <span style="flex:1;text-align:left"><b>${esc(s.nickname)}</b><br><span class="small mute">${esc(s.username)}${s.onboarded ? '' : ' · 온보딩 전'}</span></span>
-              <span class="small">📖 ${s.stages}/7<br>🐾 ${s.species}/15</span></button>`).join('') || '<p class="small mute">학생이 없어요</p>'}
+              <span class="small">📖 ${s.stages}/35<br>🐾 ${s.species}/15</span></button>`).join('') || '<p class="small mute">학생이 없어요</p>'}</div>
           </div>
-          ${!d ? '<div class="box"><p class="mute">왼쪽에서 학생을 골라요.</p></div>' : `<div style="display:grid;gap:14px">
-            <div class="box"><h3>${esc(d.nickname)} <small>${esc(d.username)} · 셀 ${d.cells} · 둥지 ${d.nestSlots}칸 · 코덱스의 호의 ${d.mythicPity}/50</small></h3>
+          ${!d ? '<div class="box"><p class="mute">왼쪽에서 학생을 골라요.</p></div>' : `<div class="adm-detail">
+            <div class="box adm-who"><h3>${esc(d.nickname)} <small>${esc(d.username)} · 셀 ${d.cells} · 둥지 ${d.nestSlots}칸 · 코덱스의 호의 ${d.mythicPity}/50</small></h3>
               ${d.onboarded ? '' : '<p class="err">아직 첫 알을 부화하지 않은 학생이에요 (온보딩 전). 알은 줄 수 있지만, 펫과 스토리 진행은 온보딩 뒤에 바꿀 수 있어요.</p>'}
-              <p class="small">열린 기능: ${d.unlocks.map((u) => `<span class="tag">${UNLOCK_KO[u] ?? u}</span>`).join(' ') || '<span class="mute">없음</span>'}</p></div>
-
-            <div class="box"><h3>📖 스토리 진행 <small>1장</small></h3>
-              <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px">${d.stages.map((s) => `<span class="tag" style="${s.stars ? 'background:#dcfce7' : ''}">${s.isBoss ? '👑 보스' : s.ord + '스테이지'} ${s.stars ? '★'.repeat(s.stars) : '—'}</span>`).join('')}</div>
-              <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">
-                <select class="inp" style="width:auto" id="upTo">${[0, 1, 2, 3, 4, 5, 6, 7].map((n) => `<option value="${n}" ${n === ord ? 'selected' : ''}>${n === 0 ? '처음부터 (진행 초기화)' : n === 7 ? '보스까지 모두 클리어' : n + '스테이지까지 클리어'}</option>`).join('')}</select>
-                <select class="inp" style="width:auto" id="upStars">${[3, 2, 1].map((n) => `<option value="${n}">${'★'.repeat(n)}</option>`).join('')}</select>
-                <button class="btn" data-act="setProg">적용</button></div>
-              <p class="small mute">해당 스테이지까지 클리어한 것으로 바꾸고, 그 뒤 스테이지 기록은 지워요. 마이룸·상점·퀘스트·힌트·둥지·배틀룸도 실제 클리어와 똑같이 열리거나 닫혀요. 셀·알 보상은 주지 않아요.</p></div>
-
-            <div class="box"><h3>🥚 알 주기 <small>지금 가진 알 ${d.eggs.length}개</small></h3>
-              <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">
-                <select class="inp" style="width:auto" id="eggR">${rarities.map((r) => `<option value="${r}">${RARITY_KO[r]}</option>`).join('')}</select>
-                <input class="inp" style="width:70px" type="number" min="1" max="20" value="1" id="eggN"> 개
-                <label class="small"><input type="checkbox" id="eggReady" checked> 바로 부화할 수 있게</label>
-                <button class="btn" data-act="giveEgg">주기</button></div>
-              <div class="row" style="gap:10px;flex-wrap:wrap;margin-top:10px">${d.eggs.map((e) => `<div class="center small" style="width:64px"><div style="width:40px;height:44px;margin:auto">${eggSprite(e.rarity)}</div>
-                ${RARITY_KO[e.rarity]}<br><span class="mute">${e.ready ? '부화 가능' : `${e.warmth}/${e.warmthNeeded}`} · ${e.nestSlot === null ? '상자' : '둥지'}</span></div>`).join('') || '<span class="small mute">없음</span>'}</div>
-              <p class="small mute">알은 둥지가 열려 있으면 둥지로, 아니면 알 상자로 가요. 학생이 마이룸에서 부화시켜요.</p></div>
-
-            <div class="box"><h3>🐾 펫 · 도감 <small>도감 ${owned.size} / ${d.species.length}</small></h3>
-              <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
-                <span class="small">새 펫 모습</span><select class="inp" style="width:auto" id="petLv">${Object.entries(LEVEL_OF).map(([f, lv]) => `<option value="${lv}">${FORM_KO[f as 'baby']} (Lv.${lv})</option>`).join('')}</select>
-                <button class="btn gold" data-act="giveAll">📖 도감 모두 열기 (없는 펫 전부 주기)</button></div>
-              <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px">${d.species.map((sp) => `<button class="box" data-act="givePet" data-sp="${sp.id}" ${owned.has(sp.id) ? 'disabled' : ''}
-                  style="padding:6px;text-align:center;cursor:${owned.has(sp.id) ? 'default' : 'pointer'};${owned.has(sp.id) ? '' : 'opacity:.55'};border-color:${RARITY_COL[sp.rarity]}">
-                  <div style="width:56px;height:56px;margin:auto">${petImg(sp.id, 'baby')}</div><b class="small">${esc(sp.nameKo)}</b><br><span class="small" style="color:${RARITY_COL[sp.rarity]}">${RARITY_KO[sp.rarity]}</span>
-                  <br><span class="small mute">${owned.has(sp.id) ? '✓ 있음' : '+ 주기'}</span></button>`).join('')}</div>
-              ${d.pets.length ? `<h3 style="margin-top:14px">가진 펫 <small>모습(레벨)을 바로 바꿀 수 있어요</small></h3><table class="t"><tr><th></th><th>이름</th><th>종류</th><th>모습</th></tr>
-                ${d.pets.map((p) => `<tr><td style="width:44px"><div style="width:40px;height:40px">${petImg(p.speciesId, p.form)}</div></td><td>${p.isPartner ? '★ ' : ''}${esc(p.nickname)}</td><td class="small">${esc(d.species.find((s) => s.id === p.speciesId)?.nameKo ?? p.speciesId)}</td>
-                  <td><select class="inp" style="width:auto" data-petlv="${p.id}">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((lv) => `<option value="${lv}" ${lv === p.level ? 'selected' : ''}>Lv.${lv} · ${FORM_KO[lv >= 10 ? 'shining' : lv >= 7 ? 'adult' : lv >= 4 ? 'junior' : 'baby']}</option>`).join('')}</select></td></tr>`).join('')}</table>` : ''}</div>
-
-            <div class="box"><h3>🎲 신화 알 테스트 <small>코덱스의 호의 (보스 다시 깨기 50번이면 신화 확정)</small></h3>
-              <div class="row" style="gap:8px;align-items:center"><input class="inp" style="width:80px" type="number" min="0" max="49" id="pity" value="${d.mythicPity}"> / 50
-                <button class="btn out" data-act="setPity">저장</button><span class="small mute">49로 두면 다음 보스 ★★ 클리어에서 신화 알이 확정이에요.</span></div></div>
-          </div>`}
+              <p class="small" style="margin:0">열린 기능: ${d.unlocks.map((u) => `<span class="tag">${UNLOCK_KO[u] ?? u}</span>`).join(' ') || '<span class="mute">없음</span>'}</p></div>
+            <div class="box adm-panel">${panel}</div></div>`}
         </div>`
-      $<HTMLInputElement>('#stuQ', body).addEventListener('change', (e) => { stuSearch = (e.target as HTMLInputElement).value; stuId = null; void draw() })
-      body.querySelectorAll<HTMLSelectElement>('[data-petlv]').forEach((el) => el.addEventListener('change', async () => {
+      $<HTMLInputElement>('#stuQ', main).addEventListener('change', (e) => { stuSearch = (e.target as HTMLInputElement).value; stuId = null; void draw() })
+      main.querySelectorAll<HTMLSelectElement>('[data-petlv]').forEach((el) => el.addEventListener('change', async () => {
         try { await api.admin.setPetLevel(stuId!, Number(el.dataset.petlv), Number(el.value)); toast('모습을 바꿨어요'); await draw() } catch (e) { showError(e) }
       }))
     } else if (tab === 'sql') {
       const list = await api.admin.sqlList()
-      body.innerHTML = head + `<p class="small mute">정해진 읽기 전용 쿼리만 실행돼요 (READ ONLY 트랜잭션). 발표 때 실제 DB 값을 바로 보여 줄 수 있어요.</p>
+      main.innerHTML = `<p class="small mute">정해진 읽기 전용 쿼리만 실행돼요 (READ ONLY 트랜잭션). 발표 때 실제 DB 값을 바로 보여 줄 수 있어요.</p>
         <div class="grid2" style="grid-template-columns:280px 1fr"><div style="display:grid;gap:8px;align-content:start">${list.map((x) => `<button class="mbtn" data-act="runSql" data-id="${x.id}" style="padding:8px 10px"><span><b style="font-size:13px">${esc(x.title)}</b><small>${esc(x.why)}</small></span></button>`).join('')}</div>
         <div class="box" id="sqlOut"><p class="mute">왼쪽에서 쿼리를 골라요.</p></div></div>`
     } else if (tab === 'settings') {
-      const st = await api.admin.settings()
+      const st = await api.admin.settings(chap)
       const slots = ['stage3', 'stage6', 'boss']   // stages with a guaranteed first-clear egg
       const dropSlots = ['stage1', 'stage2', 'stage3', 'stage4', 'stage5', 'stage6', 'boss']   // every stage can drop on replay
-      const SLOT_KO: Record<string, string> = { stage1: '1스테이지', stage2: '2스테이지', stage3: '3스테이지', stage4: '4스테이지', stage5: '5스테이지', stage6: '6스테이지', boss: '보스' }
-      body.innerHTML = head + `<p class="small mute">코드를 고치지 않고 숫자를 바꿀 수 있어요. 저장하면 바로 DB에 반영되고, 게임 서버는 1분 안에 새 값을 읽어요.</p>
-        <div class="grid2"><div class="box"><h3>🗺 1장 스테이지</h3><table class="t"><tr><th>스테이지</th><th>게이지</th><th>라운드</th><th></th></tr>
-          ${st.stages.map((s) => `<tr><td>${s.is_boss ? '👁 ' : ''}${esc(s.name_ko)}<br><span class="small mute">${esc(s.anomaly_ko)}</span></td>
+      const note = '<p class="small mute">코드를 고치지 않고 숫자를 바꿀 수 있어요. 바꾸면 바로 DB에 저장되고, 게임 서버는 1분 안에 새 값을 읽어요.</p>'
+      if (s2 === 'stage') {
+        main.innerHTML = `<div class="box">${chips('setCh', chap)}<h3>🗺 ${chap}장 스테이지${chap > 1 ? ' <small>임시 스테이지 (이름·그림은 팀이 정해요)</small>' : ''}</h3>${note}<table class="t"><tr><th>스테이지</th><th>게이지</th><th>라운드</th><th></th></tr>
+          ${st.stages.map((s) => `<tr><td>${s.is_boss ? '👑 ' : ''}${esc(s.name_ko)} <span class="small mute">${esc(s.anomaly_ko)}</span></td>
             <td><input class="inp" style="width:70px" type="number" id="g-${s.id}" value="${s.gauge}"></td><td><input class="inp" style="width:56px" type="number" id="r-${s.id}" value="${s.max_rounds}"></td>
-            <td><button class="btn sm" data-act="saveStage" data-id="${s.id}">저장</button></td></tr>`).join('')}</table></div>
-        <div style="display:grid;gap:14px;align-content:start">
-          <div class="box"><h3>🥚 첫 클리어 알</h3><table class="t">${slots.map((sl) => { const cur = st.eggs.find((e) => e.slot === sl)?.rarity_id
-            return `<tr><td>${SLOT_KO[sl]}</td><td><select class="inp" data-egg="${sl}">${st.rarities.map((r) => `<option value="${r}" ${r === cur ? 'selected' : ''}>${RARITY_KO[r as 'common']}</option>`).join('')}</select></td></tr>` }).join('')}</table></div>
-          <div class="box"><h3>🎲 다시 깨기 드롭 확률 (%)</h3><table class="t"><tr><th></th>${st.rarities.map((r) => `<th>${RARITY_KO[r as 'common']}</th>`).join('')}</tr>
-            ${dropSlots.map((sl) => `<tr><td>${SLOT_KO[sl]}</td>${st.rarities.map((r) => `<td><input class="inp" style="width:56px;padding:4px" type="number" step="0.5" min="0" max="100" data-drop="${sl}:${r}" value="${st.drops.find((d) => d.slot === sl && d.rarity_id === r)?.percent ?? 0}"></td>`).join('')}</tr>`).join('')}</table>
-            <p class="small mute">칸을 바꾸면 바로 저장돼요. 학생 화면의 스테이지 카드에 그대로 보여요.</p></div>
-          <div class="box"><h3>🛍 상점 가격</h3><table class="t">${st.shop.map((i) => `<tr><td>${esc(i.name_ko)}</td><td><input class="inp" style="width:70px" type="number" data-price="${i.id}" value="${i.price}"></td></tr>`).join('')}</table></div>
-        </div></div>`
-      body.querySelectorAll<HTMLSelectElement>('[data-egg]').forEach((el) => el.addEventListener('change', async () => { try { await api.admin.setFirstEgg(el.dataset.egg!, el.value); toast('저장했어요') } catch (e) { showError(e) } }))
-      body.querySelectorAll<HTMLInputElement>('[data-drop]').forEach((el) => el.addEventListener('change', async () => { const [sl, r] = el.dataset.drop!.split(':'); try { await api.admin.setDrop(sl, r, Number(el.value)); toast('저장했어요') } catch (e) { showError(e); await draw() } }))
-      body.querySelectorAll<HTMLInputElement>('[data-price]').forEach((el) => el.addEventListener('change', async () => { try { await api.admin.setPrice(el.dataset.price!, Number(el.value)); toast('저장했어요') } catch (e) { showError(e) } }))
+            <td><button class="btn sm" data-act="saveStage" data-id="${s.id}">저장</button></td></tr>`).join('')}</table></div>`
+      } else if (s2 === 'first') {
+        main.innerHTML = `<div class="box">${chips('setCh', chap)}<h3>🥚 ${chap}장 첫 클리어 알 <small>처음 깨면 확정으로 받는 알</small></h3>${note}<table class="t" style="max-width:480px">${slots.map((sl) => { const cur = st.eggs.find((e) => e.slot === sl)?.rarity_id
+            return `<tr><td>${SLOT_KO[sl]}</td><td><select class="inp" data-egg="${sl}">${st.rarities.map((r) => `<option value="${r}" ${r === cur ? 'selected' : ''}>${RARITY_KO[r as 'common']}</option>`).join('')}</select></td></tr>` }).join('')}</table></div>`
+      } else if (s2 === 'drop') {
+        main.innerHTML = `<div class="box">${chips('setCh', chap)}<h3>🎲 ${chap}장 드롭 확률 (%) <small>★★ 이상으로 보상 받는 클리어마다 굴려요</small></h3>${note}
+          <table class="t"><tr><th></th>${st.rarities.map((r) => `<th><span class="adm-eggh">${eggSprite(r as 'common')}</span>${RARITY_KO[r as 'common']}</th>`).join('')}<th>합계</th></tr>
+            ${dropSlots.map((sl) => { const row = st.rarities.map((r) => st.drops.find((d) => d.slot === sl && d.rarity_id === r)?.percent ?? 0)
+              return `<tr><td>${SLOT_KO[sl]}</td>${st.rarities.map((r, i) => `<td><input class="inp" style="width:64px;padding:4px" type="number" step="0.5" min="0" max="100" data-drop="${sl}:${r}" value="${row[i]}"></td>`).join('')}<td><b>${row.reduce((a, b) => a + Number(b), 0)}%</b></td></tr>` }).join('')}</table>
+          <p class="small mute">칸을 바꾸면 바로 저장돼요. 학생 지도의 알 배지(최고 알)와 스테이지 카드에 그대로 보여요. 한 줄의 합계는 100%를 넘을 수 없어요.</p></div>`
+      } else {
+        main.innerHTML = `<div class="box"><h3>🛍 상점 가격</h3>${note}<table class="t" style="max-width:480px">${st.shop.map((i) => `<tr><td>${esc(i.name_ko)}</td><td><input class="inp" style="width:70px" type="number" data-price="${i.id}" value="${i.price}"></td></tr>`).join('')}</table></div>`
+      }
+      main.querySelectorAll<HTMLSelectElement>('[data-egg]').forEach((el) => el.addEventListener('change', async () => { try { await api.admin.setFirstEgg(el.dataset.egg!, el.value, chap); toast('저장했어요') } catch (e) { showError(e) } }))
+      main.querySelectorAll<HTMLInputElement>('[data-drop]').forEach((el) => el.addEventListener('change', async () => { const [sl, r] = el.dataset.drop!.split(':'); try { await api.admin.setDrop(sl, r, Number(el.value), chap); toast('저장했어요'); await draw() } catch (e) { showError(e); await draw() } }))
+      main.querySelectorAll<HTMLInputElement>('[data-price]').forEach((el) => el.addEventListener('change', async () => { try { await api.admin.setPrice(el.dataset.price!, Number(el.value)); toast('저장했어요') } catch (e) { showError(e) } }))
     } else {
       const reps = await api.admin.reports()
-      body.innerHTML = head + `<table class="t"><tr><th>언제</th><th>학생</th><th>문제</th><th>이유</th><th></th></tr>
+      main.innerHTML = `<table class="t"><tr><th>언제</th><th>학생</th><th>문제</th><th>이유</th><th></th></tr>
         ${reps.map((r) => `<tr><td class="small">${new Date(r.created_at).toLocaleString('ko-KR')}</td><td>${esc(r.nickname)}</td><td>${esc(r.prompt)} <span class="small mute">(${r.question_id})</span></td><td>${esc(r.reason)}</td>
           <td style="white-space:nowrap"><button class="btn sm out" data-act="editId" data-id="${r.question_id}">문제 수정</button><button class="btn sm green" data-act="resolve" data-id="${r.id}">확인함</button></td></tr>`).join('') || '<tr><td colspan="5" class="mute center">신고가 없어요 🎉</td></tr>'}</table>`
     }
@@ -191,7 +221,11 @@ export async function adminScreen(body: HTMLElement): Promise<void> {
   }
 
   onAct(body, {
-    tab: async (el) => { tab = el.dataset.t as typeof tab; await draw() },
+    tab: async (el) => { tab = el.dataset.t as typeof tab; if (el.dataset.s) sub[tab] = el.dataset.s; await draw() },
+    sub: async (el) => { sub[tab] = el.dataset.s!; await draw() },
+    stuCh: async (el) => { chap = Number(el.dataset.n); await draw() },
+    setCh: async (el) => { chap = Number(el.dataset.n); await draw() },
+    qpage: async (el) => { qPage = Number(el.dataset.p); await draw() },
     new: () => editor(null),
     edit: (el) => editor(((window as any).__rows as AdminQuestion[]).find((q) => q.id === el.dataset.id)!),
     editId: async (el) => { const rows = await api.admin.questions({}); const q = rows.find((x) => x.id === el.dataset.id); if (q) editor(q) },
@@ -206,7 +240,7 @@ export async function adminScreen(body: HTMLElement): Promise<void> {
     pickStu: async (el) => { stuId = Number(el.dataset.id); await draw() },
     setProg: async () => {
       const upTo = Number($<HTMLSelectElement>('#upTo', body).value), stars = Number($<HTMLSelectElement>('#upStars', body).value)
-      try { await api.admin.setProgress(stuId!, upTo, stars); toast(upTo === 0 ? '스토리 진행을 초기화했어요' : `${upTo === 7 ? '보스' : upTo + '스테이지'}까지 클리어로 바꿨어요`); await draw() } catch (e) { showError(e) }
+      try { await api.admin.setProgress(stuId!, upTo, stars, chap); toast(upTo === 0 && chap === 1 ? '스토리 진행을 초기화했어요' : upTo === 0 ? `${chap - 1}장까지 클리어로 바꿨어요` : `${chap}장 ${upTo === 7 ? '보스' : upTo + '스테이지'}까지 클리어로 바꿨어요`); await draw() } catch (e) { showError(e) }
     },
     giveEgg: async () => {
       const r = $<HTMLSelectElement>('#eggR', body).value, n = Number($<HTMLInputElement>('#eggN', body).value), ready = $<HTMLInputElement>('#eggReady', body).checked

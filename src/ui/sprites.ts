@@ -59,10 +59,15 @@ const ANOMALY_COL: Record<string, [string, string]> = {
   c1s1: ['#64748b', '#cbd5e1'], c1s2: ['#0284c7', '#bae6fd'], c1s3: ['#b45309', '#fcd34d'], c1s4: ['#15803d', '#bbf7d0'],
   c1s5: ['#7c3aed', '#ddd6fe'], c1s6: ['#0f766e', '#99f6e4'],
 }
-// stages with drawn enemy art (public/art/svg, the original vector drawings)
+// stages with drawn enemy art (public/art/svg, the original vector drawings).
+// When the team draws a chapter 2–5 enemy, save it as public/art/svg/enemy_c2s1.svg (etc.) and add its id here.
 const ENEMY_ART = new Set(['c1s1', 'c1s2', 'c1s3', 'c1s4', 'c1s5', 'c1s6', 'c1s7'])
+/** Chapters 2–5 have no enemy art yet: they borrow chapter 1's enemy with the same stage number (c3s4 -> c1s4). */
+export const enemyArtId = (stageId: string) => (ENEMY_ART.has(stageId) ? stageId : stageId.replace(/^c\d+s/, 'c1s'))
+export const isPlaceholderEnemy = (stageId: string) => !ENEMY_ART.has(stageId)
 
-export function anomalySprite(stageId: string, boss: boolean, cls = ''): string {
+export function anomalySprite(raw: string, boss: boolean, cls = ''): string {
+  const stageId = enemyArtId(raw)
   if (ENEMY_ART.has(stageId)) {
     return `<img class="pet enemy ${boss ? 'boss' : ''} ${cls}" src="/art/svg/enemy_${stageId}.svg" alt="" draggable="false">`
   }
