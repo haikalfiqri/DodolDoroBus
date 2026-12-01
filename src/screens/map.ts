@@ -19,11 +19,11 @@ const PLANNED: Record<number, PlannedChapter> = {
   2: { place: '하모니아', story: '하모니아의 거대한 음악 기계가 멈췄어요. 순서가 뒤엉킨 부품을 하나씩 바로잡아요.', mission: '명령 블록 (순서)', boss: '녹슨 오르골 거인',
     eggs: ['uncommon', 'rare', 'epic'], bg: 'act2', pos: { 1: [10, 78], 2: [24, 60], 3: [36, 80], 4: [50, 64], 5: [64, 82], 6: [77, 62], 7: [50, 30] } },
   3: { place: '회전목마', story: '회전목마가 기억을 뒤죽박죽 돌려요. 엉망처럼 보이는 것 속에서 패턴을 찾아요.', mission: '패턴 · 순서 퍼즐', boss: '시간을 삼킨 시계',
-    eggs: ['rare', 'rare', 'epic'], bg: 'act2', pos: { 1: [8, 70], 2: [22, 84], 3: [36, 66], 4: [50, 82], 5: [62, 62], 6: [74, 80], 7: [86, 52] } },
+    eggs: ['rare', 'rare', 'epic'], bg: 'act3', pos: { 1: [8, 70], 2: [22, 84], 3: [36, 66], 4: [50, 82], 5: [62, 62], 6: [74, 80], 7: [86, 52] } },
   4: { place: '관람차', story: '관람차 꼭대기에서 공원의 숨은 그림이 구름처럼 흩어져 보여요. 작은 조각으로 그림을 완성해요.', mission: '픽셀 아트', boss: '구름 가면',
-    eggs: ['rare', 'rare', 'epic'], bg: 'act3', pos: { 1: [12, 84], 2: [26, 70], 3: [40, 84], 4: [52, 68], 5: [62, 84], 6: [72, 66], 7: [72, 24] } },
+    eggs: ['rare', 'rare', 'epic'], bg: 'act4', pos: { 1: [12, 84], 2: [26, 70], 3: [40, 84], 4: [52, 68], 5: [62, 84], 6: [72, 66], 7: [72, 24] } },
   5: { place: '코덱스의 성소', story: '코덱스의 마지막 시험. 신입사원들은 자연과의 약속을 지켰을까요?', mission: '모든 미션 종합', boss: '코덱스의 그림자 시험',
-    eggs: ['rare', 'epic', 'epic'], bg: 'act4', pos: { 1: [8, 86], 2: [20, 70], 3: [32, 86], 4: [44, 72], 5: [56, 88], 6: [66, 70], 7: [80, 70] } },
+    eggs: ['rare', 'epic', 'epic'], bg: 'act5', pos: { 1: [8, 86], 2: [20, 70], 3: [32, 86], 4: [44, 72], 5: [56, 88], 6: [66, 70], 7: [80, 70] } },
 }
 const CH_NAMES: Record<number, string> = { 1: '신비한 초대, 사파리', 2: '멈춰버린 기계의 노래', 3: '잊혀진 시간 속으로', 4: '구름을 넘어 진실 속으로', 5: '코덱스의 선택' }
 const DIFF_KO: Record<string, string> = { easy: '쉬움', normal: '보통', hard: '어려움' }
@@ -114,6 +114,12 @@ export async function mapScreen(body: HTMLElement, params: Record<string, string
       after: () => {
         const bg = mapBgSwiper(body.querySelector<HTMLElement>('.pv-map')!)
         void stageBg(`ch${n}`).then((own) => bg.show(own ? `ch${n}` : c.bg, true))
+        preloadStageBgs(ords.map((o) => `c${n}s${o}`))
+        let peekT = 0
+        body.querySelectorAll<HTMLElement>('.pv-node').forEach((el) => {
+          const peek = () => { clearTimeout(peekT); peekT = window.setTimeout(() => void bg.show(`c${n}s${el.dataset.o}`), 70) }
+          el.addEventListener('mouseenter', peek); el.addEventListener('focus', peek)
+        })
         onAct(body, {
           ...base, ch: switchCh,
           next: (el) => { currentCh = 1; draw(); openStage(el.dataset.id!) },
