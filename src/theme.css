@@ -209,3 +209,22 @@ img.pet { image-rendering: auto; }
 table.t { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; border-collapse: separate; border-spacing: 0; }
 table.t th { background: #f1f5f9; color: #475569; font: 800 13px var(--font); padding: 9px 10px; }
 table.t td { padding: 8px 10px; border-bottom: 1px solid #eef3fa; }
+
+/* ---------- battle motion (src/ui/battleFx.ts) ----------
+   orbs, bursts and numbers are positioned in px from the sprite boxes; --c is the skill's DIMC colour */
+.fx-layer { position: absolute; inset: 0; pointer-events: none; z-index: 6; overflow: hidden; }
+.fx-orb { position: absolute; width: 34px; height: 34px; border-radius: 50%; transform: translate(-50%, -50%);
+  background: radial-gradient(circle at 35% 35%, #fff 0 18%, var(--c) 45%, transparent 72%);
+  box-shadow: 0 0 18px 6px var(--c), 0 0 4px 2px #fff; }
+.fx-orb.trail { width: 22px; height: 22px; opacity: .45; box-shadow: 0 0 10px 3px var(--c); }
+.fx-burst { position: absolute; width: 120px; height: 120px; transform: translate(-50%, -50%);
+  background: radial-gradient(circle, #fff 0 12%, var(--c) 30%, transparent 62%);
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
+.fx-spark { position: absolute; width: 10px; height: 10px; background: var(--c); box-shadow: 0 0 6px var(--c); transform: translate(-50%, -50%); }
+.fx-num { position: absolute; font: 900 34px var(--font); color: #fde047; white-space: nowrap; line-height: 1;
+  -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill; text-shadow: 3px 3px 0 var(--ink); }
+.fx-num.hurt { color: #fca5a5; }
+.fx-num.miss { color: #e5e7eb; }
+.fx-num.dodge { color: #86efac; }
+.fx-num.combo { color: #c4b5fd; -webkit-text-stroke-width: 1.5px; }
+.fx-ghost { opacity: .5; filter: grayscale(1) brightness(1.4); pointer-events: none; }
