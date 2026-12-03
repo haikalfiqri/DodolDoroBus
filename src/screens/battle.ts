@@ -1,6 +1,7 @@
 import { api } from '../api'
-import type { Answer, AnswerRes, BattleState, FinishRes, Question, StageSummary } from '../types'
+import type { Answer, AnswerRes, BattleState, Category, FinishRes, Question, StageSummary } from '../types'
 import { $, $$, esc, modal, closeModal, onAct, sleep, splash, talk, toast, showError } from '../ui/dom'
+import { enemyHit, enemyKO, petAttack, petDodge } from '../ui/battleFx'
 import { anomalySprite, CAT_ICON, CAT_KO, eggSprite, FORM_KO, petImg, RARITY_KO, TYPE_KO } from '../ui/sprites'
 import { getMe, go } from '../main'
 import skillsJson from '../../content/skills.json'
@@ -38,7 +39,6 @@ export async function battleScreen(body: HTMLElement, params: Record<string, str
         <div class="hp"><em class="g">불안정</em><div class="bar gauge"><i id="gBar"></i></div></div><div class="num" id="gNum"></div></div>
       <div class="panel m"><div class="nm"><b>${esc(state.pet.nickname)}</b><span class="tag">Lv.${state.pet.level} ${FORM_KO[state.pet.form]}</span></div>
         <div class="hp"><em>에너지</em><div class="bar"><i id="eBar"></i></div></div><div class="row between small"><span class="combo" id="combo"></span><b id="eNum"></b></div></div>
-      <div id="fx"></div>
     </div>
     <div class="bottom" id="bottom"></div></div>`
   const scene = $('#scene', body), bottom = $('#bottom', body)
@@ -59,11 +59,6 @@ export async function battleScreen(body: HTMLElement, params: Record<string, str
     $$('.callout', scene).forEach((c) => c.remove())
     const d = document.createElement('div'); d.className = 'callout' + (warn ? ' warn' : ''); d.textContent = t
     scene.appendChild(d); setTimeout(() => d.remove(), 2200)
-  }
-  function pop(who: 'me' | 'op', text: string, cls = ''): void {
-    const d = document.createElement('div'); d.className = 'pop ' + cls; d.textContent = text
-    d.style.cssText = who === 'op' ? 'right:16%;top:8%' : 'left:16%;bottom:46%'
-    $('#fx', body).appendChild(d); setTimeout(() => d.remove(), 1700)
   }
   function anim(who: 'me' | 'op', cls: string): void {
     const el = who === 'me' ? $('#mePet', body) : $('#op', body)
@@ -156,6 +151,7 @@ export async function battleScreen(body: HTMLElement, params: Record<string, str
 
   /* ---------- flow ---------- */
   let pending: AnswerRes | null = null
+  let skillCat: Category | null = null   // colour of the attack orb
   async function turnStart(): Promise<void> {
     panels()
     if (state.phase === 'PICK_SKILL') {
@@ -171,15 +167,19 @@ export async function battleScreen(body: HTMLElement, params: Record<string, str
       const r = await api.answer(state.battleId, q.id, a)
       lastQ = q
       const dodge = state.phase === 'ANOMALY_QUESTION'
-      state = r.state; pending = r; question = null; picks = []; pixels = []; gone = []
+      const comboUsed = state.combo
       if (r.correct) sfx.good(); else sfx.bad()
+      const pet = $('#mePet', body), op = $('#op', body)
       if (!dodge) {
-        if (r.effect.kind === 'DAMAGE') { anim('op', 'hit'); pop('op', `-${r.effect.amount}`); sfx.hit() } else pop('op', '빗나감', 'dim')
-      } else if (r.effect.kind === 'DODGE') pop('me', '회피!')
-      else { anim('me', 'hit'); pop('me', `-${r.effect.amount}`, 'bad'); sfx.hit() }
+        const hit = r.effect.kind === 'DAMAGE'
+        if (hit) setTimeout(() => sfx.hit(), 560)
+        await petAttack(scene, pet, op, skillCat ?? q.category, hit, r.effect.amount ?? 0, comboUsed)
+      } else if (r.effect.kind === 'DODGE') await petDodge(scene, pet, op)
+      else { setTimeout(() => sfx.hit(), 560); await enemyHit(scene, pet, op, r.effect.amount ?? 0) }
+      state = r.state; pending = r; question = null; picks = []; pixels = []; gone = []
       panels()
       drawFeedback(r, q)
-      if (state.phase === 'WON') { await sleep(600); $('#op', body).classList.add('ko'); void splash(scene, '잠재웠다!', '', 1300); sfx.win() }
+      if (state.phase === 'WON') { await sleep(300); await enemyKO(scene, op); void splash(scene, '잠재웠다!', '', 1300); sfx.win() }
       if (state.phase === 'LOST') { void splash(scene, state.energy <= 0 ? '에너지 0' : '라운드 끝', '괜찮아, 다시 도전!', 1300) }
     } catch (e) { showError(e) } finally { busy = false }
   }
@@ -253,8 +253,8 @@ export async function battleScreen(body: HTMLElement, params: Record<string, str
       try {
         const k = state.pet.skills.find((s) => s.id === el.dataset.id)!
         const r = await api.useSkill(state.battleId, k.id)
-        state = r.state; question = r.question; gone = []; picks = []; pixels = []
-        callout(`${state.pet.nickname}의 ${k.nameKo}!`); anim('me', 'lunge-me'); sfx.go()
+        state = r.state; question = r.question; gone = []; picks = []; pixels = []; skillCat = k.category
+        callout(`${state.pet.nickname}의 ${k.nameKo}!`); sfx.go()
         drawQuestion(); startTimer(question.timeLimitS, '미션')
       } catch (e) { showError(e) } finally { busy = false }
     },
