@@ -78,7 +78,7 @@ b, strong { font-family: var(--font-b); font-weight: 700; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
 .mute { color: var(--mute); }
-.small { font-size: 12px; }
+.small { font-size: 13px; }
 .center { text-align: center; }
 .tag { display: inline-block; font-size: 11px; padding: 1px 7px; border: 2px solid var(--ink); border-radius: 4px; background: #fff; font-family: var(--font-b); white-space: nowrap; }
 .tag.cat-ai { background: #fde68a; } .tag.cat-digital { background: #bae6fd; } .tag.cat-making { background: #fed7aa; } .tag.cat-computing { background: #ddd6fe; }

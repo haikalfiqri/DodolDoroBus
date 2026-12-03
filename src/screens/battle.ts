@@ -112,10 +112,13 @@ export async function battleScreen(body: HTMLElement, params: Record<string, str
         inner = `<form class="row" id="kwf"><input class="inp" id="kw" style="max-width:320px" autocomplete="off" placeholder="정답을 입력해요"><button class="btn">확인 ▶</button></form>`; break
       case 'order': case 'command_order': {
         const cmd = p.kind === 'command_order'
-        inner = `<div class="small mute" style="margin-bottom:6px">${cmd ? '🤖 명령 블록을 실행할 순서대로 눌러요' : '순서대로 눌러서 칸을 채워요'} · 채운 칸을 누르면 빠져요</div>
-          <div class="slots">${p.items.map((_, k) => { const x = picks[k]; return `<button class="slot ${x !== undefined ? 'on' : ''} ${cmd ? 'cmd' : ''}" data-act="unpick" data-k="${k}"><b>${k + 1}</b>${x !== undefined ? esc(p.items[x]) : '<span class="mute">비어 있음</span>'}</button>` }).join('')}</div>
-          <div class="choices">${p.items.map((t, i) => picks.includes(i) ? '' : `<button class="ch" data-act="pick" data-v="${i}">${cmd ? '▶ ' : ''}${esc(t)}</button>`).join('')}</div>
-          <div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn out sm" data-act="reset">↺ 다시</button><button class="btn" data-act="send" ${picks.length < p.items.length ? 'disabled' : ''}>확인 ▶</button></div>`; break
+        // answer slots read left to right as one sequence (1 → 2 → 3 …); the blocks to pick sit in a grid below
+        inner = `<div class="small mute order-hint">${cmd ? '🤖 명령 블록을 실행할 순서대로 눌러요' : '순서대로 눌러서 칸을 채워요'} · 채운 칸을 누르면 빠져요</div>
+          <div class="slots flow">${p.items.map((_, k) => { const x = picks[k]; return `${k ? '<i class="arrow">→</i>' : ''}<button class="slot ${x !== undefined ? 'on' : ''} ${cmd ? 'cmd' : ''}" data-act="unpick" data-k="${k}"><b>${k + 1}</b>${x !== undefined ? esc(p.items[x]) : '<span class="mute">?</span>'}</button>` }).join('')}</div>
+          <div class="ordwrap">
+            <div class="choices">${p.items.map((t, i) => picks.includes(i) ? '' : `<button class="ch" data-act="pick" data-v="${i}">${cmd ? '▶ ' : ''}${esc(t)}</button>`).join('')}</div>
+            <div class="ord-btns"><button class="btn out sm" data-act="reset">↺ 다시</button><button class="btn" data-act="send" ${picks.length < p.items.length ? 'disabled' : ''}>확인 ▶</button></div>
+          </div>`; break
       }
       case 'pixel_art': {
         const n = p.size
