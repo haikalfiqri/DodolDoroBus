@@ -11,8 +11,9 @@
   --font: 'Noto Sans KR', system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
   --font-b: 'Noto Sans KR', system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
   --disp: 'Do Hyeon', 'Noto Sans KR', system-ui, sans-serif;
-  /* the whole app (text, art, panels, header) is drawn at 90%. Change this one number to resize everything. */
-  --ui-scale: 0.9;
+  /* the whole app (text, art, panels, header) is drawn at this scale. Change this one number to resize everything.
+     Was 0.9: DORO's review said the text was too small to read, so it is back to full size (1). */
+  --ui-scale: 1;
 }
 html { zoom: var(--ui-scale); }
 body { background: var(--bg); color: #1a2438; font: 14px/1.5 var(--font); -webkit-font-smoothing: antialiased; }
@@ -81,11 +82,11 @@ h2 { font-size: 22px; }
 .btn.red { background: var(--red); box-shadow: 0 3px 0 #b91c1c; }
 .btn.purple { background: var(--purple); box-shadow: 0 3px 0 #5b21b6; }
 .btn:disabled, .btn.out:disabled, .btn.gold:disabled, .btn.green:disabled { background: #b7c4d8; color: #fff; border: 0; box-shadow: 0 3px 0 #98a6bd; }
-.btn.sm { padding: 6px 12px; font-size: 12px; border-radius: 8px; box-shadow: 0 2px 0 var(--blue2); }
+.btn.sm { padding: 6px 12px; font-size: 13px; border-radius: 8px; box-shadow: 0 2px 0 var(--blue2); }
 .btn.out.sm { box-shadow: 0 2px 0 var(--line); }
 .btn.green.sm { box-shadow: 0 2px 0 #047857; }
 .btn.big { padding: 13px 22px; font-size: 16px; border-radius: 12px; }
-.tag { border: 0; border-radius: 99px; padding: 2px 9px; background: #eef3fa; color: var(--ink2); font: 800 11px var(--font); }
+.tag { border: 0; border-radius: 99px; padding: 2px 9px; background: #eef3fa; color: var(--ink2); font: 800 12px var(--font); }
 .tag.cat-digital { background: #e0f2fe; color: #0284c7; } .tag.cat-ai { background: #ede9fe; color: #7c3aed; }
 .tag.cat-making { background: #fef3c7; color: #b45309; } .tag.cat-computing { background: #d1fae5; color: #047857; }
 .bar { height: 10px; border: 0; background: #e7eef8; border-radius: 99px; }
@@ -140,13 +141,37 @@ img.pet { image-rendering: auto; }
 .frame.full .battle { grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; }
 .frame.full .battle:has(> .bottom:empty) { grid-template-rows: auto minmax(0, 1fr); }
 .bottom:empty { display: none; }
-.bottom { background: #fffdf7; border-top: 4px solid var(--ink); height: clamp(232px, calc(28vh / var(--ui-scale)), 260px); min-height: 0; overflow: auto; padding: 12px 22px 12px; animation: bottomin .25s ease-out; }
+.frame.full .battle { grid-template-rows: auto minmax(200px, 1fr) auto; }
+/* the panel grows to fit its question (no inner scrollbar); the scene above shrinks to make room.
+   max-height is only a safety net for very long content. */
+.bottom { background: #fffdf7; border-top: 4px solid var(--ink); height: auto; max-height: calc(64dvh / var(--ui-scale)); min-height: 0; overflow: auto; padding: 14px 24px 16px; animation: bottomin .25s ease-out; }
 @keyframes bottomin { from { transform: translateY(30px); opacity: 0; } }
 .bottom .skills { gap: 12px; }
-.bottom .skill { padding: 10px 14px; }
-.bottom .choices { gap: 8px; }
-.bottom .ch { padding: 8px 12px; }
-.bottom .qtext { margin-bottom: 8px; }
+.bottom .skill { padding: 12px 16px; }
+.bottom .skill b { font-size: 17px; }
+.bottom .skill .pw { font-size: 22px; }
+/* question text and answers: big enough for elementary students to read from a notebook screen */
+.bottom .qhead .tag { font-size: 13px; padding: 3px 11px; }
+.bottom .qhead .small { font-size: 14px; }
+.bottom .qtext { font-size: 20px; line-height: 1.45; margin-bottom: 12px; }
+.bottom .choices { gap: 10px; }
+.bottom .ch { padding: 10px 14px; min-height: 52px; font-size: 17px; line-height: 1.35; }
+.bottom .ch b { min-width: 30px; height: 30px; font-size: 15px; flex: none; }
+.bottom .ch.ox { font-size: 36px; min-height: 64px; }
+.bottom .slot { font-size: 16px; min-height: 46px; padding: 8px 12px; }
+.bottom .slot b { min-width: 28px; height: 28px; font-size: 14px; }
+.bottom .order-hint { font-size: 14px; margin-bottom: 8px; }
+/* ordering questions: the answer is one row of slots read left to right, the blocks to pick are a grid below */
+.bottom .slots.flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 12px; }
+.bottom .slots.flow .slot { min-height: 44px; min-width: 72px; }
+.bottom .slots.flow .slot:not(.on) { justify-content: center; }
+.bottom .slots.flow .arrow { font-style: normal; font-weight: 800; color: var(--mute); }
+.bottom .ordwrap { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: end; }
+.bottom .ordwrap .choices { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+.bottom .ordwrap .ch { min-height: 48px; }
+.bottom .ord-btns { display: flex; gap: 8px; }
+.bottom .puzseq { font-size: 28px; }
+.bottom input.inp { font-size: 18px; padding: 10px 14px; }
 .scene > .scene-bg { background-size: contain; background-repeat: no-repeat; background-position: center; box-shadow: none; }
 .scene.hasbg::before { content: ''; position: absolute; inset: -30px; background: var(--bg) center / cover no-repeat; filter: blur(16px) brightness(.6) saturate(1.1); }
 .scene .me img { object-position: bottom; }
@@ -182,5 +207,5 @@ img.pet { image-rendering: auto; }
 
 /* tables (battle room ranking, admin) */
 table.t { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; border-collapse: separate; border-spacing: 0; }
-table.t th { background: #f1f5f9; color: #475569; font: 800 12px var(--font); padding: 9px 10px; }
+table.t th { background: #f1f5f9; color: #475569; font: 800 13px var(--font); padding: 9px 10px; }
 table.t td { padding: 8px 10px; border-bottom: 1px solid #eef3fa; }
