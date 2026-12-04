@@ -25,7 +25,7 @@ export interface BagEgg {
 }
 export interface AdminStudentRow { id: number; username: string; nickname: string; cells: number; onboarded: boolean; stages: number; species: number }
 export interface AdminStudent {
-  id: number; username: string; nickname: string; cells: number; onboarded: boolean; unlocks: string[]; nestSlots: number; mythicPity: number; battleRoom: boolean
+  id: number; username: string; nickname: string; cells: number; hearts: number; onboarded: boolean; unlocks: string[]; nestSlots: number; mythicPity: number; battleRoom: boolean
   stages: { id: string; chapterId: number; ord: number; nameKo: string; isBoss: boolean; stars: number; clears: number }[]
   pets: { id: number; speciesId: string; nickname: string; level: number; form: T.PetForm; isPartner: boolean }[]
   eggs: T.Egg[]
@@ -60,7 +60,7 @@ export const api = {
   pets: () => http<T.Pet[]>('GET', '/pets'),
   setPartner: (petId: number) => http<T.Pet[]>('PATCH', `/pets/${petId}`, { isPartner: true }),
   renamePet: (petId: number, nickname: string) => http<T.Pet>('PATCH', `/pets/${petId}`, { nickname }),
-  feed: (petId: number) => http<{ pet: T.Pet; cells: number }>('POST', `/pets/${petId}/feed`),
+  feed: (petId: number) => http<{ pet: T.Pet; hearts: number; usedFood: boolean }>('POST', `/pets/${petId}/feed`),
 
   eggs: () => http<T.Egg[]>('GET', '/eggs'),
   eggHistory: () => http<BagEgg[]>('GET', '/eggs/history'),

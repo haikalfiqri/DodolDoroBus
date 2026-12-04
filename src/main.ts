@@ -76,7 +76,8 @@ function drawBar(): void {
   bar.innerHTML = `<header class="site"><div class="wrap"><div class="site-row">
     <button class="logo" data-act="home">${LOGO}DOROBUS${student ? '' : '<span class="adm">관리자</span>'}</button>
     <div class="site-right">
-    ${student ? `<span class="cellchip" title="셀"><i></i><b>${me.cells}</b></span>
+    ${student ? `<span class="cellchip" title="셀: 우편 보상으로 받고 상점에서 써요"><i></i><b>${me.cells}</b></span>
+    <span class="heartchip" title="하트: 문제를 맞히면 받고, 펫 먹이를 줄 때 써요">❤<b>${me.hearts}</b></span>
     <button class="tb-icon" data-act="mail" aria-label="우편함">✉${badge(me.unclaimedMail)}</button>` : ''}
     <div class="profile">
       <button class="avatar" data-act="profile" aria-label="프로필 메뉴" aria-haspopup="menu"><span class="face">${face}</span><span class="nick">${esc(me.nickname)}</span> ⌄</button>

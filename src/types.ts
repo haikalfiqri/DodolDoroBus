@@ -51,6 +51,8 @@ export interface Me {
   role: 'STUDENT' | 'ADMIN'
   nickname: string
   cells: number
+  /** 하트: earned by correct answers, spent on feeding pets (balance kept by a DB trigger) */
+  hearts: number
   unclaimedMail: number
   onboarded: boolean
   partner: Pet | null
@@ -190,6 +192,8 @@ export interface AnswerRes {
   state: BattleState
   /** after a pet question that did not win: the anomaly's dodge question */
   nextQuestion: Question | null
+  /** 하트 gained by this answer (0 when wrong or the daily maximum is reached) */
+  heartsEarned: number
 }
 
 export interface HintRes {

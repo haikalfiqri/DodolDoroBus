@@ -68,7 +68,7 @@ function burst(scene: HTMLElement, p: Pt, color: string, big = false): void {
 }
 
 /** number (or word) that pops up above a sprite and floats away */
-export function floatText(scene: HTMLElement, target: HTMLElement, text: string, kind: 'dmg' | 'hurt' | 'miss' | 'dodge' | 'combo' = 'dmg', size = 1): void {
+export function floatText(scene: HTMLElement, target: HTMLElement, text: string, kind: 'dmg' | 'hurt' | 'miss' | 'dodge' | 'combo' | 'heart' = 'dmg', size = 1): void {
   const p = at(target, scene, 0.05)
   const d = add(scene, `fx-num ${kind}`, p, `font-size:${Math.round(34 * size)}px`)
   d.textContent = text

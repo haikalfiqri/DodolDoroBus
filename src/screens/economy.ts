@@ -34,7 +34,7 @@ export async function shopScreen(body: HTMLElement): Promise<void> {
   const me = getMe()!
   const items = await api.shop()
   body.innerHTML = `<div class="row between" style="margin-bottom:12px"><h2>🛍 자일로 상점</h2><button class="btn out sm" data-act="hub">← 홈</button></div>
-    ${talk('xylo', `어서 와! 셀로 먹이랑 마이룸 꾸미기를 살 수 있어. 가격은 늘 똑같고, 알은 팔지 않아. (보유 ${me.cells}셀)`)}
+    ${talk('xylo', `어서 와! 셀로 마이룸 꾸미기를 살 수 있어. 펫 먹이는 문제를 맞혀서 모은 하트로 주는 거야! 가격은 늘 똑같고, 알은 팔지 않아. (보유 ${me.cells}셀)`)}
     <div class="items" style="margin-top:14px">${items.map((i) => {
       const furniture = i.kind !== 'consumable'
       const has = furniture && i.owned > 0
