@@ -114,8 +114,8 @@ for (const p of json('content/pets.json').pets)
     [p.id, p.rarity, p.name_ko, p.type, p.signature_skill, p.passive_code, p.passive_code ? PASSIVE_KO[p.passive_code] ?? p.passive : null])
 
 for (const i of json('content/shop_items.json').items)
-  await q(`INSERT INTO shop_items VALUES ($1,$2,$3,$4,$5) ON CONFLICT (id) DO UPDATE SET name_ko=EXCLUDED.name_ko, kind=EXCLUDED.kind, price=EXCLUDED.price, effect=EXCLUDED.effect`,
-    [i.id, i.name_ko, i.kind, i.price, i.effect ?? null])
+  await q(`INSERT INTO shop_items (id, name_ko, kind, price, effect, for_sale) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (id) DO UPDATE SET name_ko=EXCLUDED.name_ko, kind=EXCLUDED.kind, price=EXCLUDED.price, effect=EXCLUDED.effect, for_sale=EXCLUDED.for_sale`,
+    [i.id, i.name_ko, i.kind, i.price, i.effect ?? null, i.for_sale ?? true])
 
 for (const [k, v] of Object.entries(json('content/game_config.json')))
   await q(`INSERT INTO game_config VALUES ($1,$2) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value`, [k, JSON.stringify(v)])
