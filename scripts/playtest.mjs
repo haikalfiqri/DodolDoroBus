@@ -102,9 +102,29 @@ const bed = shop.find((i) => i.id === 'pet_bed')
 const buy = await call('POST', '/shop/buy', { itemId: 'pet_bed' })
 ok(buy.cells === me.cells - bed.price && buy.item.owned === 1, 'bought pet bed')
 ok((await call('POST', '/shop/buy', { itemId: 'pet_bed' }, true)).status === 409, 'cannot buy the same furniture twice')
+ok(!shop.some((i) => i.id === 'pet_food'), 'pet food is no longer sold for cells')
+ok((await call('POST', '/shop/buy', { itemId: 'pet_food' }, true)).status === 404, 'buying pet food is refused')
+
+console.log('▶ hearts (하트): earned by correct answers, spent on feeding, balance kept by DB triggers')
+const sid = (await db.query('SELECT id FROM students WHERE username=$1', [user])).rows[0].id
+const correctAnswers = (await db.query('SELECT count(*)::int n FROM battle_turns WHERE student_id=$1 AND is_correct', [sid])).rows[0].n
+const hearts0 = (await call('GET', '/me')).hearts
+ok(hearts0 === 5 + Math.min(20, correctAnswers), `hearts = 5 welcome + ${Math.min(20, correctAnswers)} correct answers (daily max 20) → ${hearts0}`)
 const fed = await call('POST', `/pets/${me.partner.id}/feed`)
-ok(fed.pet.fedToday && fed.pet.mood === 'harmony' || fed.pet.mood === 'calm', `fed partner, mood ${fed.pet.mood}`)
+ok(fed.pet.fedToday && (fed.pet.mood === 'harmony' || fed.pet.mood === 'calm'), `fed partner, mood ${fed.pet.mood}`)
+ok(fed.hearts === hearts0 - 3 && !fed.usedFood, `feeding cost 3 hearts (${hearts0} → ${fed.hearts})`)
+ok((await call('GET', '/me')).cells === buy.cells, 'feeding did not cost any cells')
 ok((await call('POST', `/pets/${me.partner.id}/feed`, undefined, true)).status === 409, 'feeding twice a day refused')
+const hsum = (await db.query('SELECT COALESCE(sum(delta),0)::int s FROM heart_ledger WHERE student_id=$1', [sid])).rows[0].s
+ok(hsum === fed.hearts, `heart_ledger sum (${hsum}) == balance (${fed.hearts})`)
+// the triggers, tried straight in SQL (as if someone typed it in the database console)
+const refused = async (sql, params) => { try { await db.query(sql, params); return false } catch { return true } }
+ok(await refused('UPDATE students SET hearts = 999 WHERE id=$1', [sid]), 'trigger: direct UPDATE of students.hearts is refused')
+ok(await refused("INSERT INTO heart_ledger (student_id, delta, reason) VALUES ($1, -999, 'ADMIN')", [sid]), 'trigger + CHECK: spending more hearts than you have is refused')
+ok(await refused('UPDATE heart_ledger SET delta = 100 WHERE student_id=$1', [sid]), 'trigger: ledger rows cannot be edited (append-only)')
+ok((await call('GET', '/me')).hearts === fed.hearts, 'balance unchanged after the refused attempts')
+const added = (await db.query("INSERT INTO heart_ledger (student_id, delta, reason) VALUES ($1, 2, 'ADMIN') RETURNING balance", [sid])).rows[0].balance
+ok(added === fed.hearts + 2 && (await call('GET', '/me')).hearts === added, 'trigger: a ledger row updates the balance and returns it')
 
 console.log('▶ pets, dex, report')
 const pets = await call('GET', '/pets')
