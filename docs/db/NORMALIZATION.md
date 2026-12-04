@@ -16,7 +16,7 @@ Why we care: a design that is not normalized gets **update anomalies** (change a
 
 ## How the schema is split
 
-We have 29 tables in 6 groups. Each group is a different kind of data:
+We have 30 tables in 6 groups. Each group is a different kind of data:
 
 | Group | Tables | Changes how often |
 |---|---|---|
@@ -24,7 +24,7 @@ We have 29 tables in 6 groups. Each group is a different kind of data:
 | Questions | `questions`, `question_reports` | Admins add and approve |
 | Players | `students`, `pets`, `eggs`, `stage_progress`, `friendships` | Every play session |
 | Battles | `battles`, `battle_turns` | Every answer |
-| Economy | `reward_mail`, `cell_ledger`, `student_items`, `student_daily_limits` | Every reward |
+| Economy | `reward_mail`, `cell_ledger`, `heart_ledger`, `student_items`, `student_daily_limits` | Every reward / correct answer |
 | Weekly trial + quests | `weekly_trials`, `trial_runs`, `student_quests`, `quest_stamps` | Daily / weekly |
 
 ## Normalization in action: 4 examples
@@ -65,7 +65,7 @@ foreign key, so a typo like `'compting'` is impossible: the database rejects it.
 | `game_config` | `key` | `key → value` | 3NF (key/value store) |
 | `questions` | `id` | `id → category_id, difficulty, mission_type_id, prompt, payload, answer, status, ...` | 3NF (`payload`/`answer` are jsonb, see exceptions) |
 | `question_reports` | `id` | `id → question_id, student_id, reason, resolved` | 3NF |
-| `students` | `id` (`username`, `friend_code` unique) | `id → username, nickname, password_hash, role, cells, ...` | 3NF except `cells` and `unlocks` (see exceptions) |
+| `students` | `id` (`username`, `friend_code` unique) | `id → username, nickname, password_hash, role, cells, hearts, ...` | 3NF except `cells`, `hearts` and `unlocks` (see exceptions) |
 | `pets` | `id` | `id → student_id, species_id, nickname, level, xp, is_partner, ...` | 3NF |
 | `eggs` | `id` | `id → student_id, rarity_id, source, warmth, nest_slot, hatched_at, ...` | 3NF |
 | `stage_progress` | `(student_id, stage_id)` | `→ best_stars, clears, best_score, best_battle_id` | 3NF |
@@ -74,6 +74,7 @@ foreign key, so a typo like `'compting'` is impossible: the database rejects it.
 | `battle_turns` | `id` (`(battle_id, turn_no)` also unique) | `id → battle_id, question_id, is_correct, effect, ...` | 3NF except `student_id`, `category_id` (see exceptions) |
 | `reward_mail` | `id` | `id → student_id, title, amount, claimed_at` | 3NF |
 | `cell_ledger` | `id` | `id → student_id, delta, reason, balance` | 3NF except `balance` (see exceptions) |
+| `heart_ledger` | `id` | `id → student_id, delta, reason, ref, balance` | 3NF except `balance` (see exceptions; kept by a trigger) |
 | `student_items` | `(student_id, item_id)` | `→ qty` | 3NF |
 | `student_daily_limits` | `(student_id, day)` | `→ rewarded_battles, cells_earned, first_clear_bonus` | 3NF |
 | `weekly_trials` | `week_start` | `→ question_ids` | 1NF exception (array) |
@@ -90,6 +91,7 @@ A real system sometimes stores a value twice on purpose, for speed or for histor
 |---|---|---|---|
 | `students.cells` | The balance can be computed as `SUM(cell_ledger.delta)` | Shown on every page; summing the whole history each time would get slower forever | `changeCells()` in `server/game.ts` updates `students.cells` **and** inserts the `cell_ledger` row in one transaction. SQL lab check **"셀 잔액 = 내역 합계?"** proves they match (0 rows = OK) |
 | `cell_ledger.balance` | Running balance after each row | Lets the history screen show "balance after" without a window function | Written from the same `UPDATE ... RETURNING cells` |
+| `students.hearts`, `heart_ledger.balance` | Same idea as cells: the balance can be computed as `SUM(heart_ledger.delta)` | Shown on every page | **Kept by the database itself**: a trigger applies every `heart_ledger` row to `students.hearts`, another trigger refuses direct updates, `CHECK (hearts >= 0)` refuses overspending. See `TRIGGERS.md` |
 | `battle_turns.category_id` | Could be looked up through `question_id → questions.category_id` | **History snapshot**: if an admin moves a question to another category later, past answers still count for the category they were asked in. Also makes per-category reports one table scan | Written once when the answer is saved, never updated |
 | `battle_turns.student_id`, `battles.student_id` | Could be found through `battle_id → battles → student` / `pet_id → pets → student` | The most common filter is "this student's answers"; with the column it is one indexed lookup instead of a join | Set when the row is created; a battle never changes owner |
 | Array columns: `students.unlocks`, `battles.used`, `battles.ghost_questions`, `weekly_trials.question_ids`, `story_stages.categories`, `story_stages.mission_types` | A list in one cell breaks 1NF | Short lists that are always read and written as a whole, and order matters (e.g. the 8 trial questions in order). A child table would add a join for no benefit | Values are checked by the server code. **Trade-off:** no foreign key inside an array, so the database itself can't reject an unknown category id there. The fully normalized version would be a link table, e.g. `weekly_trial_questions (week_start, pos, question_id)` |

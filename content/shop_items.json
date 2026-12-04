@@ -6,7 +6,8 @@
       "name_ko": "펫 먹이",
       "kind": "consumable",
       "price": 5,
-      "effect": "+10 % XP today (1 per day); mood to sky blue"
+      "effect": "+10 % XP today (1 per day); mood to sky blue",
+      "for_sale": false
     },
     {
       "id": "rico_hint",

@@ -82,6 +82,15 @@ erDiagram
     text key PK
     jsonb value
   }
+  heart_ledger {
+    bigint id PK
+    integer student_id FK
+    integer delta
+    text reason
+    text ref
+    integer balance
+    timestamptz created_at
+  }
   mission_types {
     text id PK
     text name_ko
@@ -162,6 +171,7 @@ erDiagram
     text kind
     integer price
     text effect
+    boolean for_sale
   }
   skills {
     text id PK
@@ -242,6 +252,7 @@ erDiagram
     date free_hint_day
     timestamptz created_at
     text friend_code
+    integer hearts
   }
   trial_runs {
     uuid id PK
@@ -306,3 +317,4 @@ erDiagram
   students ||--o{ friendships : "friend_id"
   battles ||--o{ stage_progress : "best_battle_id"
   students ||--o{ battles : "ghost_of"
+  students ||--o{ heart_ledger : "student_id"

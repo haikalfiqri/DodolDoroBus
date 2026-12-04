@@ -133,7 +133,7 @@ export async function adminScreen(body: HTMLElement): Promise<void> {
               <span class="small">📖 ${s.stages}/35<br>🐾 ${s.species}/15</span></button>`).join('') || '<p class="small mute">학생이 없어요</p>'}</div>
           </div>
           ${!d ? '<div class="box"><p class="mute">왼쪽에서 학생을 골라요.</p></div>' : `<div class="adm-detail">
-            <div class="box adm-who"><h3>${esc(d.nickname)} <small>${esc(d.username)} · 셀 ${d.cells} · 둥지 ${d.nestSlots}칸 · 코덱스의 호의 ${d.mythicPity}/50</small></h3>
+            <div class="box adm-who"><h3>${esc(d.nickname)} <small>${esc(d.username)} · 셀 ${d.cells} · 하트 ${d.hearts} · 둥지 ${d.nestSlots}칸 · 코덱스의 호의 ${d.mythicPity}/50</small></h3>
               ${d.onboarded ? '' : '<p class="err">아직 첫 알을 부화하지 않은 학생이에요 (온보딩 전). 알은 줄 수 있지만, 펫과 스토리 진행은 온보딩 뒤에 바꿀 수 있어요.</p>'}
               <p class="small" style="margin:0">열린 기능: ${d.unlocks.map((u) => `<span class="tag">${UNLOCK_KO[u] ?? u}</span>`).join(' ') || '<span class="mute">없음</span>'}</p></div>
             <div class="box adm-panel">${panel}</div></div>`}

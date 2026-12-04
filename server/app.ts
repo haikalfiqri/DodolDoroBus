@@ -6,7 +6,7 @@ import express, { type Request, type Response, type NextFunction } from 'express
 import { pool, q, one, tx, kstDay, fail, HttpError } from './db.js'
 import { needLogin, needAdmin, setSession, checkPassword, hashPassword } from './auth.js'
 import {
-  content, resetContent, student, limits, petsOf, petList, toPet, clearedSet, addXp, placeEgg, giveEgg, toEgg, changeCells, pick, formOf, speciesOf, stageLocked,
+  content, resetContent, student, limits, petsOf, petList, toPet, clearedSet, addXp, placeEgg, giveEgg, toEgg, changeCells, changeHearts, HEARTS, pick, formOf, speciesOf, stageLocked,
   type EggRow, type PetRow,
 } from './game.js'
 import * as battle from './battle.js'
@@ -71,7 +71,7 @@ async function me(studentId: number): Promise<T.Me & { username: string; role: s
   ])
   const p = rows.find((x) => x.is_partner) ?? rows[0]
   return {
-    username: s.username, role: s.role, nickname: s.nickname, cells: s.cells, unclaimedMail: mail!.n, onboarded: !!s.onboarded_at,
+    username: s.username, role: s.role, nickname: s.nickname, cells: s.cells, hearts: s.hearts, unclaimedMail: mail!.n, onboarded: !!s.onboarded_at,
     partner: p ? toPet(c, p, s, cleared) : null, battleRoomUnlocked: !!s.battle_room_unlocked_at, mythicPity: s.mythic_pity, nestSlots: s.nest_slots,
     unlocked: { myRoom: s.unlocks.includes('room'), shop: s.unlocks.includes('room'), quests: s.unlocks.includes('quests'), hint: s.unlocks.includes('hint'), nest: s.unlocks.includes('nest') },
     today: { rewardedBattles: lim.rewarded_battles, cellsEarned: lim.cells_earned, firstClearBonusAvailable: !lim.first_clear_bonus },
@@ -92,6 +92,7 @@ r.post('/onboarding', async (req, res) => {
     await db.query('UPDATE eggs SET hatched_pet_id=$2 WHERE id=$1', [egg.id, p.id])
     await db.query('UPDATE students SET onboarded_at=now() WHERE id=$1', [s.id])
     await db.query(`INSERT INTO reward_mail (student_id, title, amount, source_ref) VALUES ($1,'[코덱스] 도로랜드 입단 환영 선물',20,'onboarding')`, [s.id])
+    await changeHearts(db, s.id, HEARTS.welcome, 'WELCOME', 'onboarding')
     return p
   })
   const m = await me(id(req))
@@ -146,23 +147,25 @@ r.patch('/pets/:id', async (req, res) => {
   const list = await petList(pool, id(req))
   res.json(req.body?.isPartner ? list : list.find((p) => p.id === petId))
 })
+// feeding costs 하트 (hearts), never cells (DORO review). Pet food bought before the change is used first.
 r.post('/pets/:id/feed', async (req, res) => {
   const petId = num(req.params.id)
-  const cells = await tx(async (db) => {
+  const out = await tx(async (db) => {
     const s = await student(db, id(req), true)
     if (!s.unlocks.includes('room')) fail(403, '먹이는 1스테이지를 깨면 열려요')
     const p = (await one(db, 'SELECT * FROM pets WHERE id=$1 AND student_id=$2 FOR UPDATE', [petId, s.id])) ?? fail(404, 'no pet')
     if (p.last_fed_on === kstDay()) fail(409, '오늘은 이미 먹었어요')
-    let cells = s.cells
+    let hearts = s.hearts, usedFood = false
     const food = await one(db, `UPDATE student_items SET qty=qty-1 WHERE student_id=$1 AND item_id='pet_food' AND qty>0 RETURNING qty`, [s.id])
-    if (!food) {
-      if (s.cells < 5) fail(402, '셀이 부족해요 (5셀)')
-      cells = await changeCells(db, s.id, -5, 'FEED', String(petId))
+    if (food) usedFood = true
+    else {
+      if (s.hearts < HEARTS.feedCost) fail(402, `하트가 부족해요 (하트 ${HEARTS.feedCost}개). 문제를 맞히면 하트를 받아요!`)
+      hearts = await changeHearts(db, s.id, -HEARTS.feedCost, 'FEED', String(petId))
     }
     await db.query('UPDATE pets SET last_fed_on=$2 WHERE id=$1', [petId, kstDay()])
-    return cells
+    return { hearts, usedFood }
   })
-  res.json({ pet: (await petList(pool, id(req))).find((p) => p.id === petId), cells })
+  res.json({ pet: (await petList(pool, id(req))).find((p) => p.id === petId), ...out })
 })
 
 /* ---------- eggs & dex ---------- */
@@ -257,7 +260,7 @@ r.post('/mail/:id/claim', async (req, res) => { res.json(await claim(id(req), nu
 const kindOf = (k: string): T.ShopItem['kind'] => (k === 'consumable' ? 'consumable' : k === 'pet_accessory' ? 'accessory' : k === 'battle_background' ? 'battle_background' : 'room')
 r.get('/shop', async (req, res) => {
   const rows = await q(pool, `SELECT i.*, COALESCE(si.qty,0) owned FROM shop_items i LEFT JOIN student_items si ON si.item_id=i.id AND si.student_id=$1
-    WHERE i.kind <> 'battle' ORDER BY i.price`, [id(req)])
+    WHERE i.kind <> 'battle' AND i.for_sale ORDER BY i.price`, [id(req)])
   res.json(rows.map((i) => ({ id: i.id, nameKo: i.name_ko, kind: kindOf(i.kind), price: i.price, owned: i.owned, effect: i.effect })))
 })
 r.post('/shop/buy', async (req, res) => {
@@ -265,7 +268,7 @@ r.post('/shop/buy', async (req, res) => {
   const out = await tx(async (db) => {
     const s = await student(db, id(req), true)
     if (!s.unlocks.includes('room')) fail(403, '상점은 1스테이지를 깨면 열려요')
-    const it = (await one(db, `SELECT * FROM shop_items WHERE id=$1 AND kind <> 'battle'`, [itemId])) ?? fail(404, 'no item')
+    const it = (await one(db, `SELECT * FROM shop_items WHERE id=$1 AND kind <> 'battle' AND for_sale`, [itemId])) ?? fail(404, 'no item')
     const owned = await one(db, 'SELECT qty FROM student_items WHERE student_id=$1 AND item_id=$2', [s.id, itemId])
     if (it.kind !== 'consumable' && owned?.qty) fail(409, '이미 가지고 있어요')
     if (s.cells < it.price) fail(402, '셀이 부족해요')
@@ -483,7 +486,7 @@ async function studentDetail(sid: number) {
     q(pool, 'SELECT stage_id, best_stars, clears FROM stage_progress WHERE student_id=$1', [sid]),
   ])
   return {
-    id: s.id, username: s.username, nickname: s.nickname, cells: s.cells, onboarded: !!s.onboarded_at, unlocks: s.unlocks,
+    id: s.id, username: s.username, nickname: s.nickname, cells: s.cells, hearts: s.hearts, onboarded: !!s.onboarded_at, unlocks: s.unlocks,
     nestSlots: s.nest_slots, mythicPity: s.mythic_pity, battleRoom: !!s.battle_room_unlocked_at,
     stages: c.stages.map((st) => {
       const p = prog.find((x) => x.stage_id === st.id)

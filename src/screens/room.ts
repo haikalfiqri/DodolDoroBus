@@ -62,7 +62,7 @@ export async function roomScreen(body: HTMLElement): Promise<void> {
       ${p.passiveKo ? `<p class="ix-pass">✨ ${esc(p.passiveKo)}</p>` : ''}
       <form class="ix-rn" id="rn"><input id="rnv" maxlength="8" value="${esc(p.nickname)}" aria-label="펫 이름"><button class="pv-btn sm out">이름 바꾸기</button></form>
       <div class="ix-act">${p.isPartner ? '<button class="pv-btn big w" disabled>★ 장착 중</button>' : `<button class="pv-btn big w" data-act="equip" data-id="${p.id}">⚔ 파트너로 장착</button>`}
-        <button class="pv-btn out w" data-act="feed" data-id="${p.id}" ${p.fedToday ? 'disabled' : ''}>${p.fedToday ? '🍖 오늘 먹이 줬어요' : '🍖 먹이 주기 (5셀)'}</button></div></div>`
+        <button class="pv-btn out w" data-act="feed" data-id="${p.id}" ${p.fedToday ? 'disabled' : ''}>${p.fedToday ? '🍖 오늘 먹이 줬어요' : '🍖 먹이 주기 (❤ 3)'}</button></div></div>`
   }
 
   const nestPanel = () => {
@@ -112,7 +112,11 @@ export async function roomScreen(body: HTMLElement): Promise<void> {
     sel: (el) => { sel = el.dataset.sp!; draw() },
     filter: (el) => { filter = el.dataset.k as typeof filter; draw() },
     equip: async (el) => { const p = pets.find((x) => x.id === Number(el.dataset.id))!; await api.setPartner(p.id); await refreshMe(); toast(`⚔ ${p.nickname}을(를) 파트너로 장착했어요!`); go('room') },
-    feed: async (el) => { const r = await api.feed(Number(el.dataset.id)); toast(`🍖 냠냠! 오늘 XP +10% · 남은 셀 ${r.cells}`); go('room') },
+    feed: async (el) => {
+      const r = await api.feed(Number(el.dataset.id))
+      toast(`🍖 냠냠! 오늘 XP +10% · ${r.usedFood ? '가방의 펫 먹이를 썼어요' : `남은 하트 ❤ ${r.hearts}`}`)
+      await refreshMe(); go('room')
+    },
     hatch: (el) => hatch(eggs.find((e) => e.id === Number(el.dataset.id))!),
     toNest: async (el) => { await api.moveEggToNest(Number(el.dataset.id)); go('room') },
   })

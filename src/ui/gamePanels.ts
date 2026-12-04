@@ -6,7 +6,7 @@ import { api, type QuestList } from '../api'
 import type { Me, Pet, StageSummary } from '../types'
 import { esc, modal, closeModal, onAct, toast } from './dom'
 import { CAT_KO, FORM_KO, MOOD_COL, MOOD_KO, petImg } from './sprites'
-import { go } from '../main'
+import { go, refreshMe } from '../main'
 
 /** 'quests' is not a page: it opens the quest popup. 'mail' has no tab (the ✉ icon in the header opens it). */
 export type Tab = 'map' | 'room' | 'bag' | 'quests' | 'shop' | 'battleroom' | 'report' | 'mail'
@@ -37,7 +37,8 @@ export function panelHandlers(me: Me, qs: QuestList | null, redraw: () => void):
     feed: async () => {
       const p = me.partner!
       const r = await api.feed(p.id)
-      toast(`🍖 ${p.nickname} 냠냠! 오늘 XP +10% · 남은 셀 ${r.cells}`)
+      toast(`🍖 ${p.nickname} 냠냠! 오늘 XP +10% · ${r.usedFood ? '가방의 펫 먹이를 썼어요' : `남은 하트 ❤ ${r.hearts}`}`)
+      await refreshMe()
       redraw()
     },
   }
@@ -54,7 +55,7 @@ export function partnerPanel(p: Pet): string {
         <div class="pv-tags"><span class="pv-tag cat-${p.type}">${CAT_KO[p.type]} 타입</span>${moodChip(p.mood)}</div>
         <div class="pv-bar"><i style="width:${p.xpToNext ? pct(p.xp, p.xpToNext) : 100}%"></i></div>
         <small class="pv-mute">${p.xpToNext ? `${p.xp} / ${p.xpToNext} XP` : '최고 레벨!'} · ${FORM_KO[p.form]}</small></div></div>
-    <button class="pv-btn out w" data-act="feed" ${p.fedToday ? 'disabled' : ''}>${p.fedToday ? '🍖 오늘 먹이 줬어요' : '🍖 먹이 주기 (5셀)'}</button></div>`
+    <button class="pv-btn out w" data-act="feed" ${p.fedToday ? 'disabled' : ''}>${p.fedToday ? '🍖 오늘 먹이 줬어요' : '🍖 먹이 주기 (❤ 3)'}</button></div>`
 }
 
 export function todayPanel(me: Me, next: StageSummary | null): string {

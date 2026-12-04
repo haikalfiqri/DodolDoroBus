@@ -1,7 +1,7 @@
 import { api } from '../api'
 import type { Answer, AnswerRes, BattleState, Category, FinishRes, Question, StageSummary } from '../types'
 import { $, $$, esc, modal, closeModal, onAct, sleep, splash, talk, toast, showError } from '../ui/dom'
-import { enemyHit, enemyKO, petAttack, petDodge } from '../ui/battleFx'
+import { enemyHit, enemyKO, floatText, petAttack, petDodge } from '../ui/battleFx'
 import { anomalySprite, CAT_ICON, CAT_KO, eggSprite, FORM_KO, petImg, RARITY_KO, TYPE_KO } from '../ui/sprites'
 import { getMe, go } from '../main'
 import skillsJson from '../../content/skills.json'
@@ -176,6 +176,7 @@ export async function battleScreen(body: HTMLElement, params: Record<string, str
         await petAttack(scene, pet, op, skillCat ?? q.category, hit, r.effect.amount ?? 0, comboUsed)
       } else if (r.effect.kind === 'DODGE') await petDodge(scene, pet, op)
       else { setTimeout(() => sfx.hit(), 560); await enemyHit(scene, pet, op, r.effect.amount ?? 0) }
+      if (r.heartsEarned) floatText(scene, pet, `+${r.heartsEarned} ❤`, 'heart', 0.75)
       state = r.state; pending = r; question = null; picks = []; pixels = []; gone = []
       panels()
       drawFeedback(r, q)
