@@ -37,6 +37,12 @@ erDiagram
     timestamptz hatched_at
     integer hatched_pet_id FK
   }
+  heart_ledger {
+    bigint id PK
+    integer student_id FK
+    integer delta
+    integer balance
+  }
   pet_species {
     text id PK
     text rarity_id FK
@@ -89,6 +95,7 @@ erDiagram
   students {
     integer id PK
     integer cells
+    integer hearts
   }
   rarities ||--o{ pet_species : "rarity_id"
   students ||--o{ pets : "student_id"
@@ -109,3 +116,4 @@ erDiagram
   students ||--o{ student_daily_limits : "student_id"
   battles ||--o{ stage_progress : "best_battle_id"
   students ||--o{ battles : "ghost_of"
+  students ||--o{ heart_ledger : "student_id"
