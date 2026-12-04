@@ -68,7 +68,7 @@ export const speciesOf = (c: Content, id: string) => c.species.find((s) => s.id 
 
 /* ---------- students ---------- */
 export interface StudentRow {
-  id: number; username: string; nickname: string; role: 'STUDENT' | 'ADMIN'; cells: number; onboarded_at: string | null
+  id: number; username: string; nickname: string; role: 'STUDENT' | 'ADMIN'; cells: number; hearts: number; onboarded_at: string | null
   unlocks: string[]; battle_room_unlocked_at: string | null; mythic_pity: number; nest_slots: number
   three_star_day: string | null; free_hint_day: string | null
 }
@@ -166,6 +166,21 @@ export async function changeCells(db: PoolClient, studentId: number, delta: numb
   if (!r) fail(404, 'no student')
   await db.query('INSERT INTO cell_ledger (student_id, delta, reason, ref, balance) VALUES ($1,$2,$3,$4,$5)', [studentId, delta, reason, ref, r.cells])
   return r.cells
+}
+
+/* ---------- hearts (하트) ----------
+   The database keeps the balance (db/migrations/017_hearts.sql): we only INSERT a ledger row, a trigger updates
+   students.hearts and fills in `balance`. Overspending is refused by CHECK (hearts >= 0) inside the same statement. */
+export const HEARTS = { perCorrect: 1, dailyMax: 20, feedCost: 3, welcome: 5 }
+export async function changeHearts(db: PoolClient, studentId: number, delta: number, reason: 'WELCOME' | 'CORRECT_ANSWER' | 'FEED' | 'ADMIN', ref: string | null): Promise<number> {
+  const r = await one<{ balance: number }>(db, 'INSERT INTO heart_ledger (student_id, delta, reason, ref) VALUES ($1,$2,$3,$4) RETURNING balance', [studentId, delta, reason, ref])
+  return r!.balance
+}
+/** hearts earned from correct answers today (KST), for the daily maximum */
+export async function heartsEarnedToday(db: Db, studentId: number): Promise<number> {
+  const r = await one<{ n: number }>(db, `SELECT COALESCE(sum(delta), 0)::int n FROM heart_ledger
+    WHERE student_id=$1 AND reason='CORRECT_ANSWER' AND (created_at AT TIME ZONE 'Asia/Seoul')::date = $2::date`, [studentId, kstDay()])
+  return r!.n
 }
 
 export const pick = <X>(a: X[]): X => a[Math.floor(Math.random() * a.length)]

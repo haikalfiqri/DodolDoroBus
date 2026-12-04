@@ -9,6 +9,14 @@ export const LAB: { id: string; title: string; why: string; sql: string }[] = [
     sql: `SELECT s.username, s.cells, COALESCE(SUM(l.delta),0) AS ledger_sum
 FROM students s LEFT JOIN cell_ledger l ON l.student_id = s.id
 GROUP BY s.id HAVING s.cells <> COALESCE(SUM(l.delta),0);` },
+  { id: 'hearts_check', title: '하트 잔액 = 내역 합계? (트리거)', why: '하트는 heart_ledger에 행을 넣을 때 트리거가 students.hearts를 바꿔요. 직접 수정은 다른 트리거가 막아요. 0행이면 모두 일치.',
+    sql: `SELECT s.username, s.hearts, COALESCE(SUM(l.delta),0) AS ledger_sum
+FROM students s LEFT JOIN heart_ledger l ON l.student_id = s.id
+GROUP BY s.id HAVING s.hearts <> COALESCE(SUM(l.delta),0);` },
+  { id: 'triggers', title: '데이터베이스 트리거 목록', why: '규칙을 서버 코드가 아니라 DB 안에서 지키는 트리거들이에요. 시스템 카탈로그(information_schema)에서 읽어요.',
+    sql: `SELECT event_object_table AS 테이블, trigger_name AS 트리거, action_timing AS 시점, string_agg(event_manipulation, ', ') AS 이벤트
+FROM information_schema.triggers WHERE trigger_schema = 'public'
+GROUP BY 1, 2, 3 ORDER BY 1, 2;` },
   { id: 'one_partner', title: '학생마다 파트너 펫은 정확히 1마리?', why: '부분 유니크 인덱스(pets_one_partner) 덕분에 2마리 이상은 불가능해요. 0행이면 정상.',
     sql: `SELECT student_id, count(*) AS partners FROM pets WHERE is_partner
 GROUP BY student_id HAVING count(*) <> 1;` },
@@ -31,6 +39,8 @@ FROM rarities r LEFT JOIN eggs e ON e.rarity_id = r.id GROUP BY r.id, r.ord ORDE
 FROM battles GROUP BY 1 ORDER BY 1 DESC LIMIT 14;` },
   { id: 'mail_flow', title: '보상 → 받기 → 사용 (셀 흐름)', why: '얼마나 벌고, 받고, 어디에 썼는지. reason별 cell_ledger 합계.',
     sql: `SELECT reason AS 이유, count(*) AS 건수, sum(delta) AS 합계 FROM cell_ledger GROUP BY reason ORDER BY 합계 DESC;` },
+  { id: 'heart_flow', title: '하트 흐름 (맞힌 문제 → 먹이)', why: '정답으로 받은 하트와 먹이에 쓴 하트. reason별 heart_ledger 합계.',
+    sql: `SELECT reason AS 이유, count(*) AS 건수, sum(delta) AS 합계 FROM heart_ledger GROUP BY reason ORDER BY 합계 DESC;` },
 ]
 
 export async function runLab(id: string) {

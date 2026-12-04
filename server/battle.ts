@@ -7,7 +7,7 @@ import type { PoolClient } from 'pg'
 import { q, one, tx, kstDay, fail } from './db.js'
 import {
   content, stageOf, stageLocked, speciesOf, student, toPet, clearedSet, addXp, giveEgg, placeEgg, changeCells,
-  pick, shuffle, type PetRow, type StageRow, type StudentRow,
+  pick, shuffle, changeHearts, heartsEarnedToday, HEARTS, type PetRow, type StageRow, type StudentRow,
 } from './game.js'
 import type * as T from '../src/types.js'
 
@@ -179,8 +179,14 @@ export async function answer(studentId: number, battleId: string, questionId: st
     const pc = speciesOf(c, p.species_id).passive_code
     const actor = b.phase === 'PET_QUESTION' ? 'PET' : 'ANOMALY'
     b.total++
+    let heartsEarned = 0
     if (correct) {
       b.correct++
+      // +1 하트 per correct answer, up to HEARTS.dailyMax a day (the ledger trigger updates the balance)
+      if (await heartsEarnedToday(db, studentId) < HEARTS.dailyMax) {
+        await changeHearts(db, studentId, HEARTS.perCorrect, 'CORRECT_ANSWER', b.id)
+        heartsEarned = HEARTS.perCorrect
+      }
       // every correct answer warms every egg in the nest (capped at what it needs)
       await db.query(`UPDATE eggs e SET warmth = LEAST(e.warmth + 1, r.hatch_correct_needed) FROM rarities r
         WHERE e.rarity_id=r.id AND e.student_id=$1 AND e.nest_slot IS NOT NULL AND e.hatched_at IS NULL`, [studentId])
@@ -227,7 +233,7 @@ export async function answer(studentId: number, battleId: string, questionId: st
       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
       [b.id, studentId, b.total, actor, actor === 'PET' ? b.skill_id : null, row.id, row.category_id, JSON.stringify(ans), correct, effect.kind, effect.amount])
     await saveBattle(db, b)
-    return { correct, correctAnswer, explanation: row.explanation, effect, state: await stateOf(db, b, st, s, p), nextQuestion }
+    return { correct, correctAnswer, explanation: row.explanation, effect, state: await stateOf(db, b, st, s, p), nextQuestion, heartsEarned }
   })
 }
 
