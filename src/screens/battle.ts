@@ -7,6 +7,7 @@ import { getMe, go } from '../main'
 import skillsJson from '../../content/skills.json'
 import { sfx } from '../ui/sound'
 import { paintScene } from '../ui/stageBg'
+import { gridHTML, runGrid, sceneHTML } from '../ui/qpic'
 
 /**
  * Battle: startBattle -> [ useSkill -> answer (pet question) -> answer (anomaly dodge) ] x rounds -> finish.
@@ -22,6 +23,8 @@ export async function battleScreen(body: HTMLElement, params: Record<string, str
   let picks: number[] = []
   let pixels: number[] = []
   let gone: number[] = []
+  let tileFill: (number | null)[] = []   // keyword tiles: tile index in each letter box
+  let puzHint = false                    // number puzzle: hint opened
   let busy = false
   let timer: ReturnType<typeof setInterval> | null = null
   let deadline = 0
@@ -95,16 +98,31 @@ export async function battleScreen(body: HTMLElement, params: Record<string, str
     const p = q.payload
     const dodge = state.phase === 'ANOMALY_QUESTION'
     let inner = ''
+    // picture on the left (question makeover): emoji scene, command-block map, or the number sequence
+    let pic = ''
+    if (p.kind === 'command_order' && p.grid) pic = gridHTML(p.grid)
+    else if (p.kind === 'puzzle') pic = `<div class="puzseq">${p.seq.map((x) => `<span class="${x === '?' ? 'q' : ''}">${esc(x)}</span>`).join('')}</div>
+      ${p.hint ? (puzHint ? `<div class="qp-hint">💡 ${esc(p.hint)}</div>` : '<button class="btn out sm" data-act="puzHint">💡 힌트 보기</button>') : ''}`
+    else if (p.kind !== 'pixel_art' && p.scene) pic = sceneHTML(p.scene)
     switch (p.kind) {
-      case 'choice4':
-        inner = `<div class="choices">${p.choices.map((c, i) => `<button class="ch ${gone.includes(i) ? 'gone' : ''}" data-act="ans" data-v="${i}"><b>${i + 1}</b>${esc(c)}</button>`).join('')}</div>`; break
+      case 'choice4': {
+        const ic = p.icons
+        inner = `<div class="choices ${ic ? 'ich' : ''}">${p.choices.map((c, i) => `<button class="ch ${gone.includes(i) ? 'gone' : ''}" data-act="ans" data-v="${i}"><b>${i + 1}</b>${ic?.[i] ? `<span class="ic">${esc(ic[i])}</span>` : ''}<span>${esc(c)}</span></button>`).join('')}</div>`; break
+      }
       case 'ox':
-        inner = `<div class="choices"><button class="ch ox" data-act="ox" data-v="O">O</button><button class="ch ox" data-act="ox" data-v="X">X</button></div>`; break
+        inner = `<div class="choices"><button class="ch ox o" data-act="ox" data-v="O">O</button><button class="ch ox x" data-act="ox" data-v="X">X</button></div>`; break
       case 'puzzle':
-        inner = `<div class="puzseq">${p.seq.map((x) => `<span>${esc(x)}</span>`).join('')}</div>
-          <div class="choices">${p.choices.map((c, i) => `<button class="ch ${gone.includes(i) ? 'gone' : ''}" data-act="ans" data-v="${i}"><b>${i + 1}</b>${esc(c)}</button>`).join('')}</div>`; break
+        inner = `<div class="choices">${p.choices.map((c, i) => `<button class="ch ${gone.includes(i) ? 'gone' : ''}" data-act="ans" data-v="${i}"><b>${i + 1}</b>${esc(c)}</button>`).join('')}</div>`; break
       case 'keyword':
-        inner = `<form class="row" id="kwf"><input class="inp" id="kw" style="max-width:320px" autocomplete="off" placeholder="정답을 입력해요"><button class="btn">확인 ▶</button></form>`; break
+        if (p.tiles && p.len) {
+          // tap letters into the boxes; tap a filled box to take the letter back
+          const tiles = p.tiles
+          if (tileFill.length !== p.len) tileFill = Array<number | null>(p.len).fill(null)
+          inner = `<div class="kw-slots">${tileFill.map((t, k) => `<button class="kw-slot ${t !== null ? 'f' : ''}" data-act="untile" data-k="${k}" aria-label="${k + 1}번째 칸">${t !== null ? esc(tiles[t]) : ''}</button>`).join('')}</div>
+            <div class="kw-row"><div class="kw-tiles">${tiles.map((t, i) => `<button class="kw-tile" data-act="tile" data-v="${i}" ${tileFill.includes(i) ? 'disabled' : ''}>${esc(t)}</button>`).join('')}</div>
+              <button class="btn" data-act="sendKw" ${tileFill.includes(null) ? 'disabled' : ''}>확인 ▶</button></div>`
+        } else inner = `<form class="row" id="kwf"><input class="inp" id="kw" style="max-width:320px" autocomplete="off" placeholder="정답을 입력해요"><button class="btn">확인 ▶</button></form>`
+        break
       case 'order': case 'command_order': {
         const cmd = p.kind === 'command_order'
         // answer slots read left to right as one sequence (1 → 2 → 3 …); the blocks to pick sit in a grid below
@@ -126,8 +144,10 @@ export async function battleScreen(body: HTMLElement, params: Record<string, str
     bottom.innerHTML = `<div class="qhead"><span>${dodge ? '<span class="tag" style="background:#fecaca">💨 피하기</span>' : '<span class="tag" style="background:#fde68a">⚔ 공격</span>'}
         <span class="tag cat-${q.category}">${CAT_KO[q.category]}</span> <span class="tag">${TYPE_KO[q.missionType]}</span></span>
         <span class="small mute">${dodge ? `맞히면 회피 + 콤보 · 틀리면 에너지 -${stage.isBoss ? 20 : 15}` : '맞히면 게이지가 내려가요'}</span></div>
+      ${pic ? `<div class="nq"><div class="qp">${pic}</div><div class="nq-r">` : ''}
       <div class="qtext">${esc(q.prompt)}</div>${inner}
-      ${q.hintAvailable && !dodge && !gone.length ? `<div style="margin-top:8px"><button class="btn out sm" data-act="hint">🔎 리코의 분석 (3셀): 오답 하나 지우기</button></div>` : ''}`
+      ${q.hintAvailable && !dodge && !gone.length ? `<div style="margin-top:8px"><button class="btn out sm" data-act="hint">🔎 리코의 분석 (3셀): 오답 하나 지우기</button></div>` : ''}
+      ${pic ? '</div></div>' : ''}`
     const f = bottom.querySelector<HTMLFormElement>('#kwf')
     if (f) { f.onsubmit = (e) => { e.preventDefault(); void submit($<HTMLInputElement>('#kw', body).value) }; $<HTMLInputElement>('#kw', body).focus() }
   }
@@ -169,6 +189,8 @@ export async function battleScreen(body: HTMLElement, params: Record<string, str
       const dodge = state.phase === 'ANOMALY_QUESTION'
       const comboUsed = state.combo
       if (r.correct) sfx.good(); else sfx.bad()
+      // right command blocks: the robot drives the route on the map first
+      if (r.correct && q.payload.kind === 'command_order' && q.payload.grid) await runGrid(bottom, q.payload.grid)
       const pet = $('#mePet', body), op = $('#op', body)
       if (!dodge) {
         const hit = r.effect.kind === 'DAMAGE'
@@ -177,7 +199,7 @@ export async function battleScreen(body: HTMLElement, params: Record<string, str
       } else if (r.effect.kind === 'DODGE') await petDodge(scene, pet, op)
       else { setTimeout(() => sfx.hit(), 560); await enemyHit(scene, pet, op, r.effect.amount ?? 0) }
       if (r.heartsEarned) floatText(scene, pet, `+${r.heartsEarned} ❤`, 'heart', 0.75)
-      state = r.state; pending = r; question = null; picks = []; pixels = []; gone = []
+      state = r.state; pending = r; question = null; picks = []; pixels = []; gone = []; tileFill = []; puzHint = false
       panels()
       drawFeedback(r, q)
       if (state.phase === 'WON') { await sleep(300); await enemyKO(scene, op); void splash(scene, '잠재웠다!', '', 1300); sfx.win() }
@@ -254,7 +276,7 @@ export async function battleScreen(body: HTMLElement, params: Record<string, str
       try {
         const k = state.pet.skills.find((s) => s.id === el.dataset.id)!
         const r = await api.useSkill(state.battleId, k.id)
-        state = r.state; question = r.question; gone = []; picks = []; pixels = []; skillCat = k.category
+        state = r.state; question = r.question; gone = []; picks = []; pixels = []; tileFill = []; puzHint = false; skillCat = k.category
         callout(`${state.pet.nickname}의 ${k.nameKo}!`); sfx.go()
         drawQuestion(); startTimer(question.timeLimitS, '미션')
       } catch (e) { showError(e) } finally { busy = false }
@@ -267,6 +289,10 @@ export async function battleScreen(body: HTMLElement, params: Record<string, str
     send: () => void submit([...picks]),
     px: (el) => { const i = Number(el.dataset.i); pixels[i] = pixels[i] ? 0 : 1; el.classList.toggle('on') },
     sendPx: () => void submit([...pixels]),
+    tile: (el) => { const k = tileFill.indexOf(null); if (k < 0) return; tileFill[k] = Number(el.dataset.v); sfx.tick(); drawQuestion() },
+    untile: (el) => { const k = Number(el.dataset.k); if (tileFill[k] !== null) { tileFill[k] = null; drawQuestion() } },
+    sendKw: () => { const p = question?.payload; if (p?.kind === 'keyword' && p.tiles && !tileFill.includes(null)) void submit(tileFill.map((i) => p.tiles![i!]).join('')) },
+    puzHint: () => { puzHint = true; drawQuestion() },
     hint: async () => {
       try { const h = await api.hint(state.battleId); gone.push(h.removeChoiceIndex); toast(`리코: 이건 확실히 아니야! (보유 ${h.cells}셀)`); drawQuestion() } catch (e) { showError(e) }
     },

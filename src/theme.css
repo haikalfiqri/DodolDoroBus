@@ -173,6 +173,64 @@ img.pet { image-rendering: auto; }
 .bottom .ord-btns { display: flex; gap: 8px; }
 .bottom .puzseq { font-size: 28px; }
 .bottom input.inp { font-size: 18px; padding: 10px 14px; }
+
+/* ---------- question pictures (question makeover; drawn by src/ui/qpic.ts) ----------
+   With a picture the panel has two columns: the picture on the left, the question and answers on the right.
+   Kept compact so the whole question still fits under the battle scene without scrolling. */
+.bottom .nq { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.5fr); gap: 20px; align-items: stretch; margin-top: 6px; }
+.bottom .nq-r { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.bottom .nq .qtext { font-size: 26px; font-weight: 800; line-height: 1.3; margin: 0; }
+.bottom .qp { background: linear-gradient(180deg, #eaf3ff, #f7fbff); border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 4px 0 var(--ink);
+  display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; padding: 12px; text-align: center; min-height: 150px; }
+.qp-stack { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.qp-big { font-size: 50px; line-height: 1.05; }
+.qp-big.mid { font-size: 30px; }
+.qp-cap { font: 700 14px var(--font); color: var(--ink2); }
+.qp-arrow { font: 800 28px var(--font); color: var(--blue2); }
+.qp-gap { width: 2px; align-self: stretch; background: var(--line); margin: 0 4px; }
+.qp-box { width: 60px; height: 60px; border-radius: 14px; border: 3px dashed var(--blue2); display: grid; place-items: center; font: 800 32px var(--font); color: var(--blue2); background: #fff; }
+.qp-pix { display: grid; grid-template-columns: repeat(8, 12px); gap: 1px; background: #cbd5e1; border: 2px solid #94a3b8; border-radius: 4px; }
+.qp-pix i { width: 12px; height: 12px; background: #fff; }
+.qp-pix i.p1 { background: #b91c1c; } .qp-pix i.p2 { background: #f87171; }
+.qp-chat { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; width: 100%; text-align: left; }
+.qp-who { display: flex; align-items: center; gap: 8px; font: 700 14px var(--font); color: var(--ink2); }
+.qp-who span { font-size: 30px; }
+.qp-bub { background: #fff; border: 2px solid var(--line); border-radius: 4px 18px 18px 18px; padding: 8px 14px; font: 600 18px var(--font); }
+.qp-hint { width: 100%; background: #fff7d6; border: 2px solid #fbbf24; border-radius: 12px; padding: 6px 10px; font: 800 18px var(--font); }
+.bottom .qp .puzseq { margin: 0; justify-content: center; }
+.bottom .qp .puzseq span.q { border-style: dashed; border-color: var(--blue2); color: var(--blue2); }
+/* command-block map: the robot drives the route after a right answer */
+.qp-map { position: relative; width: min(100%, calc(var(--cols) * 76px)); aspect-ratio: var(--cols) / var(--rows); background: #f4fbef; border: 3px solid var(--ink); border-radius: 14px; overflow: hidden; }
+.qp-cells { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(var(--cols), 1fr); grid-template-rows: repeat(var(--rows), 1fr); }
+.qp-cells i { border: 1px solid #d7ebcc; display: grid; place-items: center; font-style: normal; font-size: 32px; transition: opacity .3s, transform .3s; }
+.qp-cells i.got { opacity: 0; transform: scale(.4); }
+.qp-map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.qp-path { fill: none; stroke: #7cb36a; stroke-width: .07; stroke-dasharray: .14 .12; stroke-linecap: round; }
+.qp-trail { fill: none; stroke: var(--blue2); stroke-width: .1; stroke-linecap: round; stroke-linejoin: round; }
+.qp-bot { position: absolute; width: calc(100% / var(--cols)); height: calc(100% / var(--rows)); display: grid; place-items: center; font-size: 32px; transition: left .24s, top .24s; }
+.qp-done { position: absolute; inset: 0; display: grid; place-items: center; background: #ffffffcc; font: 800 20px var(--font); color: #0b6b43; opacity: 0; transition: opacity .3s; }
+.qp-map.arrived .qp-done { opacity: 1; }
+/* answers next to a picture */
+.bottom .choices.ich .ch { font-size: 19px; font-weight: 800; }
+.bottom .choices.ich .ic { font-size: 30px; line-height: 1; flex: none; }
+.bottom .nq .ch.ox { font-size: 60px; min-height: 84px; color: #fff; border: 0; }
+.bottom .ch.ox.o { background: var(--blue); box-shadow: 0 5px 0 var(--blue2); }
+.bottom .ch.ox.x { background: var(--red); box-shadow: 0 5px 0 #b91c1c; }
+.bottom .ch.ox.o:hover, .bottom .ch.ox.x:hover { filter: brightness(1.07); }
+/* keyword letter tiles */
+.kw-slots { display: flex; gap: 10px; flex-wrap: wrap; }
+.kw-slot { width: 62px; height: 62px; border-radius: 14px; border: 3px dashed #9fb6d6; background: #f7fbff; font: 900 32px var(--font); color: var(--ink); cursor: pointer; }
+.kw-slot.f { border: 3px solid var(--blue2); background: var(--blueL); }
+.kw-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.kw-tiles { display: flex; gap: 10px; flex-wrap: wrap; }
+.kw-tile { width: 58px; height: 58px; border-radius: 14px; border: 0; background: #fbbf24; box-shadow: 0 4px 0 #d39e00; font: 900 30px var(--font); color: var(--ink); cursor: pointer; }
+.kw-tile:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 #d39e00; }
+.kw-tile:disabled { opacity: .2; cursor: default; }
+@media (max-width: 860px) {
+  .bottom .nq { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .bottom .qp { min-height: 0; }
+  .bottom .nq .qtext { font-size: 21px; }
+}
 .scene > .scene-bg { background-size: contain; background-repeat: no-repeat; background-position: center; box-shadow: none; }
 .scene.hasbg::before { content: ''; position: absolute; inset: -30px; background: var(--bg) center / cover no-repeat; filter: blur(16px) brightness(.6) saturate(1.1); }
 .scene .me img { object-position: bottom; }
