@@ -117,13 +117,32 @@ export interface DialogueLine {
  * and the answer is given as positions in these shown lists.
  */
 export type QuestionPayload =
-  | { kind: 'choice4'; choices: string[] }
-  | { kind: 'ox' }
-  | { kind: 'order'; items: string[] }
-  | { kind: 'command_order'; items: string[] }
-  | { kind: 'keyword' }
+  | { kind: 'choice4'; choices: string[]; icons?: string[]; scene?: string }
+  | { kind: 'ox'; scene?: string }
+  | { kind: 'order'; items: string[]; scene?: string }
+  | { kind: 'command_order'; items: string[]; grid?: QuestionGrid; scene?: string }
+  | { kind: 'keyword'; scene?: string; tiles?: string[]; len?: number }
   | { kind: 'pixel_art'; size: number; target: string[] }
-  | { kind: 'puzzle'; seq: (string | number)[]; choices: (string | number)[] }
+  | { kind: 'puzzle'; seq: (string | number)[]; choices: (string | number)[]; hint?: string }
+
+/**
+ * Picture fields (all optional):
+ * scene: emoji picture. Parts are split by " > " (arrow), " + " (plus) and " | " (gap). In each part the leading
+ *   tokens without letters are the big picture and the rest is the caption. "?" = empty box, "PIX" = pixel heart.
+ *   "chat:🙂 who / line / line" draws chat bubbles instead.
+ * grid: small map for command blocks. Cells are "row,col". The robot drives along `run` after a right answer.
+ */
+export interface QuestionGrid {
+  rows: number
+  cols: number
+  robot: [number, number]
+  items: Record<string, string>
+  path?: [number, number][]     // dashed route shown before answering
+  run: [number, number][]       // where the robot drives after a right answer
+  collect?: [number, number][]  // cells whose item gets picked up on the way
+  pen?: boolean                 // draw a line behind the robot
+  done?: string                 // text shown when the robot arrives
+}
 
 export interface Question {
   id: string

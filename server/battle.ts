@@ -71,21 +71,32 @@ function questionFor(c: Awaited<ReturnType<typeof content>>, b: BattleRow, row: 
   if (pc === 'order_time_plus_5' && (row.mission_type_id === 'order' || row.mission_type_id === 'command_order')) t += 5
   if (pc === 'all_time_plus_5') t += 5
   const P = row.payload ?? {}, o = cur.order
+  // picture fields from the question makeover (migration 018); every one is optional
+  const scene: { scene?: string } = typeof P.scene === 'string' ? { scene: P.scene } : {}
   let payload: T.QuestionPayload
   switch (row.mission_type_id) {
-    case 'choice4': payload = { kind: 'choice4', choices: o.map((i) => P.choices[i]) }; break
-    case 'ox': payload = { kind: 'ox' }; break
-    case 'order': payload = { kind: 'order', items: o.map((i) => P.items[i]) }; break
-    case 'command_order': payload = { kind: 'command_order', items: o.map((i) => P.items[i]) }; break
-    case 'keyword': payload = { kind: 'keyword' }; break
+    case 'choice4': payload = { kind: 'choice4', choices: o.map((i) => P.choices[i]), ...(Array.isArray(P.icons) ? { icons: o.map((i) => P.icons[i] ?? '') } : {}), ...scene }; break
+    case 'ox': payload = { kind: 'ox', ...scene }; break
+    case 'order': payload = { kind: 'order', items: o.map((i) => P.items[i]), ...scene }; break
+    case 'command_order': payload = { kind: 'command_order', items: o.map((i) => P.items[i]), ...(P.grid ? { grid: P.grid } : {}), ...scene }; break
+    case 'keyword': {
+      const tiles: string[] | undefined = Array.isArray(P.tiles) ? P.tiles : undefined
+      payload = { kind: 'keyword', ...scene, ...(tiles ? { tiles: shuffle([...tiles]), len: tileLength(tiles, row.answer as string[]) } : {}) }
+      break
+    }
     case 'pixel_art': payload = { kind: 'pixel_art', size: P.target.length, target: P.target }; break
-    case 'puzzle': payload = { kind: 'puzzle', seq: P.seq, choices: P.choices }; break
+    case 'puzzle': payload = { kind: 'puzzle', seq: P.seq, choices: P.choices, ...(typeof P.hint === 'string' ? { hint: P.hint } : {}) }; break
     default: fail(500, 'unknown mission type')
   }
   return {
     id: row.id, category: row.category_id, missionType: row.mission_type_id, prompt: row.prompt, payload, timeLimitS: t,
     hintAvailable: s.unlocks.includes('hint') && !b.hint_used && (row.mission_type_id === 'choice4' || row.mission_type_id === 'puzzle'),
   }
+}
+/** Number of letter boxes for a tile keyword: the longest accepted answer that can be spelled with the tiles. */
+function tileLength(tiles: string[], answers: string[]): number {
+  const fits = (w: string) => { const left = [...tiles]; return [...w].every((ch) => { const k = left.indexOf(ch); if (k < 0) return false; left.splice(k, 1); return true }) }
+  return Math.max(1, ...answers.map(String).filter(fits).map((w) => [...w].length))
 }
 /** Grade an answer. Returns [correct, correct answer in the positions the student saw]. */
 function grade(row: QRow, order: number[], a: T.Answer): [boolean, T.Answer] {
