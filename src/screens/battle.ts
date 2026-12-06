@@ -1,7 +1,7 @@
 import { api } from '../api'
 import type { Answer, AnswerRes, BattleState, Category, FinishRes, Question, StageSummary } from '../types'
 import { $, $$, esc, modal, closeModal, onAct, sleep, splash, talk, toast, showError } from '../ui/dom'
-import { enemyHit, enemyKO, floatText, petAttack, petDodge } from '../ui/battleFx'
+import { enemyHit, enemyKO, floatText, petAttack, petDodge, preloadFaces, resultLose, resultWin } from '../ui/battleFx'
 import { anomalySprite, CAT_ICON, CAT_KO, eggSprite, FORM_KO, petImg, RARITY_KO, TYPE_KO } from '../ui/sprites'
 import { getMe, go } from '../main'
 import skillsJson from '../../content/skills.json'
@@ -46,6 +46,7 @@ export async function battleScreen(body: HTMLElement, params: Record<string, str
     <div class="bottom" id="bottom"></div></div>`
   const scene = $('#scene', body), bottom = $('#bottom', body)
   void paintScene(scene, stage.id)
+  preloadFaces($('#mePet', body))
 
   function panels(): void {
     const s = state
@@ -194,10 +195,9 @@ export async function battleScreen(body: HTMLElement, params: Record<string, str
       const pet = $('#mePet', body), op = $('#op', body)
       if (!dodge) {
         const hit = r.effect.kind === 'DAMAGE'
-        if (hit) setTimeout(() => sfx.hit(), 560)
-        await petAttack(scene, pet, op, skillCat ?? q.category, hit, r.effect.amount ?? 0, comboUsed)
+        await petAttack(scene, pet, op, skillCat ?? q.category, hit, r.effect.amount ?? 0, comboUsed, () => sfx.hit())
       } else if (r.effect.kind === 'DODGE') await petDodge(scene, pet, op)
-      else { setTimeout(() => sfx.hit(), 560); await enemyHit(scene, pet, op, r.effect.amount ?? 0) }
+      else await enemyHit(scene, pet, op, r.effect.amount ?? 0, () => sfx.hit())
       if (r.heartsEarned) floatText(scene, pet, `+${r.heartsEarned} ❤`, 'heart', 0.75)
       state = r.state; pending = r; question = null; picks = []; pixels = []; gone = []; tileFill = []; puzHint = false
       panels()
@@ -262,6 +262,8 @@ export async function battleScreen(body: HTMLElement, params: Record<string, str
           ${!r.won && !r.ghost ? `<button class="btn" data-act="again" data-id="${stage.id}">다시 도전</button>` : ''}
           <button class="btn out" data-act="map">1장 지도</button></div>
       </div></div>`
+    const res = $('.result', body)
+    void (r.won ? resultWin(res) : resultLose(res))
     if (r.won) {
       const col = ['#fbbf24', '#3b82f6', '#14b8a6', '#f472b6', '#a78bfa', '#fff']
       $('#conf', body).innerHTML = Array.from({ length: 50 }, () => `<i style="left:${Math.random() * 100}%;background:${col[Math.floor(Math.random() * 6)]};animation-duration:${3 + Math.random() * 4}s;animation-delay:${Math.random() * 3}s"></i>`).join('')
