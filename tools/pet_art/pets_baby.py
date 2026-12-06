@@ -7,6 +7,18 @@ BLUSH = "#F7A1B5"
 
 
 def ceye(x, y, r, iris):
+    f = FACE["now"]
+    left = x < 220
+    if f == "happy":      # ^
+        return P(f"M{x-r*0.85},{y+r*0.35} Q{x},{y-r*0.85} {x+r*0.85},{y+r*0.3}", "none", sw=7)
+    if f == "hurt":       # > <
+        d = 1 if left else -1
+        return P(f"M{x-d*r*0.75},{y-r*0.6} L{x+d*r*0.65},{y} L{x-d*r*0.75},{y+r*0.6}", "none", sw=7)
+    if f == "surprised":  # wide white eye, small pupil
+        return (E(x, y - 2, r * 0.9, r * 0.92, "#FFFFFF", sw=4) +
+                f'<circle cx="{x + 3}" cy="{y - 2}" r="{r*0.34:.1f}" fill="{OUT}"/>')
+    if f == "sad":        # looking down
+        y = y + r * 0.22
     g = E(x, y, r * 0.82, r, OUT, sw=0)
     g += E(x, y + r * 0.22, r * 0.6, r * 0.62, iris, sw=0)
     g += E(x, y + r * 0.42, r * 0.36, r * 0.3, "#FFFFFF", sw=0, extra='opacity="0.25"')
@@ -31,7 +43,36 @@ def ears(kind, c1, c2, inner):
     return ""
 
 
+# mouth for a battle expression, drawn at the mouth position of each muzzle kind
+def face_mouth(kind):
+    f = FACE["now"]
+    if f == "normal" or kind == "beak":
+        return None
+    cx, cy = 222, {"dog": 252, "cat": 246, "bear": 252}.get(kind, 248)
+    if f == "focus":
+        return P(f"M{cx-12},{cy-2} Q{cx},{cy+16} {cx+12},{cy-2} Z", "#8B2A3A", sw=3)
+    if f == "happy":
+        return (P(f"M{cx-18},{cy-4} Q{cx},{cy+26} {cx+18},{cy-4} Z", "#8B2A3A", sw=3) +
+                P(f"M{cx-10},{cy+10} Q{cx},{cy+20} {cx+10},{cy+10} Q{cx},{cy+4} {cx-10},{cy+10} Z", "#F7A8BE", sw=0))
+    if f == "hurt":
+        return P(f"M{cx-18},{cy+2} q6,-7 12,0 q6,7 12,0 q6,-7 12,0", "none", sw=3)
+    if f == "sad":
+        return P(f"M{cx-13},{cy+8} Q{cx},{cy-4} {cx+13},{cy+8}", "none", sw=3)
+    if f == "surprised":
+        return E(cx, cy + 4, 8, 10, "#8B2A3A", sw=3)
+    return None
+
+
 def snout(kind, belly, nose, beak="#FFB300"):
+    m = face_mouth(kind)
+    if m is not None:  # same muzzle, expression mouth instead of the usual one
+        if kind == "dog":
+            return E(222, 240, 40, 28, belly) + E(222, 224, 12, 9, nose, sw=0) + '<circle cx="218" cy="221" r="3" fill="#fff"/>' + m
+        if kind == "cat":
+            return (P("M214,226 L230,226 L222,236 Z", nose, sw=2) + m +
+                    P("M176,236 L140,230 M176,244 L140,248 M268,236 L304,230 M268,244 L304,248", "none", sw=2, stroke="#46516A"))
+        if kind == "bear":
+            return E(222, 242, 34, 24, belly) + E(222, 230, 11, 8, nose, sw=0) + '<circle cx="218" cy="227" r="2.5" fill="#fff"/>' + m
     if kind == "dog":
         return (E(222, 240, 40, 28, belly) + E(222, 224, 12, 9, nose, sw=0) +
                 '<circle cx="218" cy="221" r="3" fill="#fff"/>' +
@@ -51,7 +92,7 @@ def snout(kind, belly, nose, beak="#FFB300"):
 
 
 def baby(c1, c2, belly, iris, ear="round", inner=None, nose=OUT, muzzle="bear", tail="", behind="", marks="",
-         body_c=None, arm_c=None, feet_c=None, front="", beak="#FFB300", scarf=None, brows=False):
+         body_c=None, arm_c=None, feet_c=None, front="", beak="#FFB300", scarf=None, brows=False, teeth=""):
     inner = inner or c2
     body_c = body_c or c1
     arm_c = arm_c or body_c
@@ -75,8 +116,18 @@ def baby(c1, c2, belly, iris, ear="round", inner=None, nose=OUT, muzzle="bear", 
     g += snout(muzzle, belly, nose, beak)
     g += ceye(180, 198, 24, iris) + ceye(262, 196, 24, iris)
     g += E(166, 236, 14, 8, BLUSH, sw=0, extra='opacity="0.75"') + E(278, 234, 14, 8, BLUSH, sw=0, extra='opacity="0.75"')
-    if brows:
-        g += P("M158,164 L198,174 M244,172 L284,160", "none", sw=5)
+    f = FACE["now"]
+    if f == "normal":
+        if brows:
+            g += P("M158,164 L198,174 M244,172 L284,160", "none", sw=5)
+    elif f in ("focus", "hurt"):   # determined / pained brows
+        g += P("M154,162 L200,178 M242,176 L288,158", "none", sw=7)
+    elif f == "sad":               # worried brows, inner ends up, and a tear
+        g += P("M158,172 L198,158 M244,156 L284,170", "none", sw=6) + tear(156, 226)
+    elif f == "surprised":         # raised brows
+        g += P("M156,160 Q176,146 198,152 M244,150 Q266,144 288,156", "none", sw=6)
+    if f in ("normal", "focus", "surprised"):
+        g += teeth
     g += front
     return g
 
@@ -98,7 +149,7 @@ def cat(**k):
 def rabbit(**k):
     return baby("#F4EFEA", "#C9BFB4", "#FFFFFF", "#E2584B", ear="long", inner="#F7A8BE", muzzle="cat", nose="#F7A8BE",
                 tail=E(126, 316, 20, 18, "#FFFFFF"),
-                front=P("M216,246 L216,258 L228,258 L228,246", "#FFFFFF", sw=2), **k)
+                teeth=P("M216,246 L216,258 L228,258 L228,246", "#FFFFFF", sw=2), **k)
 
 
 def fox(**k):
