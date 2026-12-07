@@ -154,7 +154,7 @@ export async function mapScreen(body: HTMLElement, params: Record<string, string
         <div class="pv-drop"><span class="pv-mute">알 없음</span><div class="pv-bar"><i style="width:${Math.min(100, (100 - tot) * 2)}%;background:#cbd5e1"></i></div><b>${100 - tot}%</b></div>
         ${s.isBoss ? `<div class="pv-note">🔮 코덱스의 호의 <b>${me.mythicPity} / 50</b> · 신화 없이 보스를 50번 깨면 신화 알 확정</div>` : ''}</div>` : ''}
       <div class="pv-pick"><b>출전할 펫</b> <small class="pv-mute">(파트너만 경험치를 받아요 · 같은 타입 스킬 +20%)</small>
-        <div class="pv-pets">${pets.map((q) => `<button class="${q.id === chosen ? 'on' : ''}" data-act="pick" data-id="${q.id}"><span class="im">${petImg(q.speciesId, q.form)}</span>${esc(q.nickname)}<small>Lv.${q.level} · ${CAT_KO[q.type]}</small></button>`).join('')}</div></div>
+        <div class="pv-pets">${pets.map((q) => `<button class="${q.id === chosen ? 'on' : ''}" data-act="pick" data-id="${q.id}"><span class="im">${petImg(q.speciesId, q.form)}</span>${esc(q.nickname)}<small>Lv.${q.level} · ${CAT_KO[q.type]}${q.grazing ? ' · 🌱쉬는 중' : ''}</small></button>`).join('')}</div></div>
       <div class="pv-act"><button class="pv-btn out" data-act="close">닫기</button><button class="pv-btn big" data-act="go">⚔ 출전!</button></div></div>`, true)
     onAct(m, {
       close: closeModal,

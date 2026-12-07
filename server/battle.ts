@@ -274,6 +274,7 @@ export const UNLOCKS: Record<string, { add: string[]; ko: string[] }> = {
   c1s1: { add: ['room'], ko: ['🏠 마이룸이 열렸어요', '🛍 자일로 상점이 열렸어요'] },
   c1s2: { add: ['quests', 'hint'], ko: ['🔎 리코의 분석 (힌트)이 열렸어요'] },
   c1s3: { add: ['nest'], ko: ['🪺 둥지가 열렸어요: 맞힌 문제가 알을 따뜻하게 해요'] },
+  c1s4: { add: ['farm'], ko: ['🌱 펫 농장이 열렸어요: 쉬는 펫이 클로버를 모아 와요'] },
   c1s7: { add: ['battle_room'], ko: ['⚔ 배틀룸이 열렸어요', '🪺 둥지 2칸', '📖 2장이 열렸어요'] },
 }
 

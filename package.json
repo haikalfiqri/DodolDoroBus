@@ -10,6 +10,7 @@
     "db:setup": "node db/migrate.mjs",
     "typecheck": "tsc -p .",
     "test": "node scripts/playtest.mjs",
+    "test:farm": "node scripts/farmtest.mjs",
     "preview": "vite preview",
     "db:reseed": "RESEED_CONTENT=1 node db/migrate.mjs",
     "demo:race": "node scripts/race-demo.mjs",
