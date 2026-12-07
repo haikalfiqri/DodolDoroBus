@@ -14,6 +14,7 @@ import { selftest, playStage } from './selftest.js'
 import * as trial from './trial.js'
 import * as quests from './quests.js'
 import { LAB, runLab } from './sqlLab.js'
+import * as farm from './farm.js'
 import type * as T from '../src/types.js'
 
 export const app = express()
@@ -73,7 +74,7 @@ async function me(studentId: number): Promise<T.Me & { username: string; role: s
   return {
     username: s.username, role: s.role, nickname: s.nickname, cells: s.cells, hearts: s.hearts, unclaimedMail: mail!.n, onboarded: !!s.onboarded_at,
     partner: p ? toPet(c, p, s, cleared) : null, battleRoomUnlocked: !!s.battle_room_unlocked_at, mythicPity: s.mythic_pity, nestSlots: s.nest_slots,
-    unlocked: { myRoom: s.unlocks.includes('room'), shop: s.unlocks.includes('room'), quests: s.unlocks.includes('quests'), hint: s.unlocks.includes('hint'), nest: s.unlocks.includes('nest') },
+    unlocked: { myRoom: s.unlocks.includes('room'), shop: s.unlocks.includes('room'), quests: s.unlocks.includes('quests'), hint: s.unlocks.includes('hint'), nest: s.unlocks.includes('nest'), farm: s.unlocks.includes('farm') },
     today: { rewardedBattles: lim.rewarded_battles, cellsEarned: lim.cells_earned, firstClearBonusAvailable: !lim.first_clear_bonus },
   }
 }
@@ -138,6 +139,7 @@ r.patch('/pets/:id', async (req, res) => {
     if (req.body?.isPartner) {
       await db.query('UPDATE pets SET is_partner=false WHERE student_id=$1 AND id<>$2', [id(req), petId])
       await db.query('UPDATE pets SET is_partner=true WHERE id=$1', [petId])
+      await farm.leavePasture(db, id(req), petId)   // the battle partner can't rest in the pasture
     }
     if (typeof req.body?.nickname === 'string') {
       const n = req.body.nickname.trim().slice(0, 8)
@@ -486,7 +488,7 @@ async function studentDetail(sid: number) {
     q(pool, 'SELECT stage_id, best_stars, clears FROM stage_progress WHERE student_id=$1', [sid]),
   ])
   return {
-    id: s.id, username: s.username, nickname: s.nickname, cells: s.cells, hearts: s.hearts, onboarded: !!s.onboarded_at, unlocks: s.unlocks,
+    id: s.id, username: s.username, nickname: s.nickname, cells: s.cells, hearts: s.hearts, clover: s.clover, onboarded: !!s.onboarded_at, unlocks: s.unlocks,
     nestSlots: s.nest_slots, mythicPity: s.mythic_pity, battleRoom: !!s.battle_room_unlocked_at,
     stages: c.stages.map((st) => {
       const p = prog.find((x) => x.stage_id === st.id)
@@ -585,8 +587,15 @@ a.put('/students/:id/pity', async (req, res) => {
   if (!(await one(pool, 'UPDATE students SET mythic_pity=$2 WHERE id=$1 RETURNING id', [sid, v]))) fail(404, 'no student')
   res.json(await studentDetail(sid))
 })
+// farm test tools: give/take clover, make every growing plot ready to harvest
+a.post('/students/:id/farm', async (req, res) => {
+  const sid = num(req.params.id)
+  await farm.adminFarm(sid, { clover: req.body?.clover, grow: !!req.body?.grow })
+  res.json(await studentDetail(sid))
+})
 r.use('/admin', a)
 
+r.use(farm.routes)
 app.use('/api', r)
 app.use('/api', (_req, res) => { res.status(404).json({ error: 'not found' }) })
 

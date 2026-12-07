@@ -12,6 +12,7 @@ import { mapScreen } from './screens/map'
 import { battleScreen } from './screens/battle'
 import { roomScreen } from './screens/room'
 import { bagScreen } from './screens/bag'
+import { farmScreen } from './screens/farm'
 import { mailScreen, shopScreen, reportScreen } from './screens/economy'
 import { adminScreen } from './screens/admin'
 import { battleRoomScreen } from './screens/battleroom'
@@ -28,6 +29,7 @@ const SCREENS: Record<string, { fn: Screen; bar: boolean; flush?: boolean; fixed
   battle: { fn: battleScreen, bar: false, flush: true },
   room: { fn: roomScreen, bar: true },
   bag: { fn: bagScreen, bar: true },
+  farm: { fn: farmScreen, bar: true, flush: true, fixed: true },
   mail: { fn: mailScreen, bar: true },
   shop: { fn: shopScreen, bar: true },
   report: { fn: reportScreen, bar: true },
@@ -42,7 +44,7 @@ const BAND: Record<string, [string, string]> = {
   battleroom: ['배틀룸', '주간 시험과 친구 기록 도전. 같은 시간에 접속하지 않아도 돼요.'],
 }
 /** Screens that show the game tab bar under the DOROBUS header. */
-const GAME_TABS: Record<string, Tab> = { map: 'map', room: 'room', bag: 'bag', shop: 'shop', report: 'report', battleroom: 'battleroom', mail: 'mail' }
+const GAME_TABS: Record<string, Tab> = { map: 'map', farm: 'farm', room: 'room', bag: 'bag', shop: 'shop', report: 'report', battleroom: 'battleroom', mail: 'mail' }
 let chapterProgress = '1장 · 0 / 7'
 /** hub/map call this so the tab bar can show "2장 · x / 7" */
 export function setChapterProgress(n: number, ch = 1, total = 7): void {
@@ -116,6 +118,7 @@ onAct(bar, {
   mail: () => go('mail'),
   room: () => go('room'),
   bag: () => go('bag'),
+  farm: () => go('farm'),
   shop: () => go('shop'),
   report: () => go('report'),
   sound: () => { sfx.toggle(); drawBar() },

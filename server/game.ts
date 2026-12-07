@@ -68,7 +68,7 @@ export const speciesOf = (c: Content, id: string) => c.species.find((s) => s.id 
 
 /* ---------- students ---------- */
 export interface StudentRow {
-  id: number; username: string; nickname: string; role: 'STUDENT' | 'ADMIN'; cells: number; hearts: number; onboarded_at: string | null
+  id: number; username: string; nickname: string; role: 'STUDENT' | 'ADMIN'; cells: number; hearts: number; clover: number; onboarded_at: string | null
   unlocks: string[]; battle_room_unlocked_at: string | null; mythic_pity: number; nest_slots: number
   three_star_day: string | null; free_hint_day: string | null
 }
@@ -82,7 +82,7 @@ export async function limits(db: Db, studentId: number): Promise<Limits> {
 }
 
 /* ---------- pets ---------- */
-export interface PetRow { id: number; student_id: number; species_id: string; nickname: string; level: number; xp: number; is_partner: boolean; last_fed_on: string | null; born_on: string }
+export interface PetRow { id: number; student_id: number; species_id: string; nickname: string; level: number; xp: number; is_partner: boolean; last_fed_on: string | null; born_on: string; grazing?: boolean }
 
 const BASIC: Record<T.Category, string> = { digital: 'pixel_shield', ai: 'pattern_scan', making: 'gear_hammer', computing: 'code_wave' }
 export const formOf = (lv: number): T.PetForm => (lv >= 10 ? 'shining' : lv >= 7 ? 'adult' : lv >= 4 ? 'junior' : 'baby')
@@ -92,7 +92,7 @@ export const xpNeed = (lv: number) => 50 * lv
 export function moodOf(p: PetRow, s: StudentRow, c: Content, cleared: Set<string>, inBattle = false): T.Mood {
   if (inBattle) return 'tense'
   const d = kstDay()
-  if (daysBetween(p.last_fed_on ?? p.born_on, d) >= 2) return 'sad'
+  if (daysBetween(p.last_fed_on ?? p.born_on, d) >= 2) return p.grazing ? 'calm' : 'sad'   // resting in the pasture cheers a pet up
   if (s.three_star_day === d) return 'harmony'
   if (p.last_fed_on === d) return 'calm'
   const open = c.stages.some((st) => !cleared.has(st.id) && !stageLocked(c, st, cleared))
@@ -104,7 +104,7 @@ export function toPet(c: Content, p: PetRow, s: StudentRow, cleared: Set<string>
   return {
     id: p.id, speciesId: p.species_id, nickname: p.nickname, rarity: sp.rarity_id, type: sp.type_id,
     level: p.level, xp: p.xp, xpToNext: p.level >= 10 ? 0 : xpNeed(p.level), form: formOf(p.level),
-    isPartner: p.is_partner, mood: moodOf(p, s, c, cleared, inBattle), fedToday: p.last_fed_on === kstDay(),
+    isPartner: p.is_partner, mood: moodOf(p, s, c, cleared, inBattle), fedToday: p.last_fed_on === kstDay(), grazing: !!p.grazing,
     passiveKo: sp.passive_ko,
     skills: ids.map((id) => {
       const k = c.skills.find((x) => x.id === id)!
@@ -116,7 +116,9 @@ export async function clearedSet(db: Db, studentId: number): Promise<Set<string>
   return new Set((await q(db, 'SELECT stage_id FROM stage_progress WHERE student_id=$1', [studentId])).map((r) => r.stage_id))
 }
 export async function petsOf(db: Db, studentId: number): Promise<PetRow[]> {
-  return q<PetRow>(db, 'SELECT * FROM pets WHERE student_id=$1 ORDER BY is_partner DESC, id', [studentId])
+  // grazing = resting in the farm's pasture (019_farm.sql)
+  return q<PetRow>(db, `SELECT p.*, (f.pet_id IS NOT NULL) AS grazing FROM pets p LEFT JOIN farm_pets f ON f.pet_id = p.id
+    WHERE p.student_id=$1 ORDER BY p.is_partner DESC, p.id`, [studentId])
 }
 /** Fully described pets for the API. */
 export async function petList(db: Db, studentId: number): Promise<T.Pet[]> {

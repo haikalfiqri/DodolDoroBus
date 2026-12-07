@@ -9,12 +9,13 @@ import { CAT_KO, FORM_KO, MOOD_COL, MOOD_KO, petImg } from './sprites'
 import { go, refreshMe } from '../main'
 
 /** 'quests' is not a page: it opens the quest popup. 'mail' has no tab (the ✉ icon in the header opens it). */
-export type Tab = 'map' | 'room' | 'bag' | 'quests' | 'shop' | 'battleroom' | 'report' | 'mail'
+export type Tab = 'map' | 'farm' | 'room' | 'bag' | 'quests' | 'shop' | 'battleroom' | 'report' | 'mail'
 
 /** Dark tab bar with the game areas; locked areas show 🔒 and explain how to open them. */
 export function gameTabs(me: Me, active: Tab, progress = '1장 · 0 / 7'): string {
   const tabs: [Tab, string, string, boolean, string][] = [
     ['map', '🗺', '지도', false, ''],
+    ['farm', '🌱', '농장', !me.unlocked.farm, '1장 4스테이지를 깨면 열려요'],
     ['room', '📖', '도감', !me.unlocked.myRoom, '1스테이지를 깨면 열려요'],
     ['bag', '🎒', '가방', false, ''],
     ['shop', '🛍', '자일로 상점', !me.unlocked.shop, '1스테이지를 깨면 열려요'],

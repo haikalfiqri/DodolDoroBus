@@ -25,7 +25,7 @@ export interface BagEgg {
 }
 export interface AdminStudentRow { id: number; username: string; nickname: string; cells: number; onboarded: boolean; stages: number; species: number }
 export interface AdminStudent {
-  id: number; username: string; nickname: string; cells: number; hearts: number; onboarded: boolean; unlocks: string[]; nestSlots: number; mythicPity: number; battleRoom: boolean
+  id: number; username: string; nickname: string; cells: number; hearts: number; clover: number; onboarded: boolean; unlocks: string[]; nestSlots: number; mythicPity: number; battleRoom: boolean
   stages: { id: string; chapterId: number; ord: number; nameKo: string; isBoss: boolean; stars: number; clears: number }[]
   pets: { id: number; speciesId: string; nickname: string; level: number; form: T.PetForm; isPartner: boolean }[]
   eggs: T.Egg[]
@@ -61,6 +61,18 @@ export const api = {
   setPartner: (petId: number) => http<T.Pet[]>('PATCH', `/pets/${petId}`, { isPartner: true }),
   renamePet: (petId: number, nickname: string) => http<T.Pet>('PATCH', `/pets/${petId}`, { nickname }),
   feed: (petId: number) => http<{ pet: T.Pet; hearts: number; usedFood: boolean }>('POST', `/pets/${petId}/feed`),
+  farm: {
+    get: () => http<T.FarmState>('GET', '/farm'),
+    collect: () => http<T.FarmState>('POST', '/farm/collect'),
+    graze: (petId: number) => http<T.FarmState>('POST', '/farm/pasture', { petId }),
+    recall: (petId: number) => http<T.FarmState>('DELETE', `/farm/pasture/${petId}`),
+    plant: (idx: number, crop: string) => http<T.FarmState>('POST', '/farm/plant', { idx, crop }),
+    water: (idx: number | 'all') => http<T.FarmState>('POST', '/farm/water', idx === 'all' ? { all: true } : { idx }),
+    rain: () => http<T.FarmState>('POST', '/farm/rain'),
+    harvest: (idx: number) => http<T.FarmState>('POST', '/farm/harvest', { idx }),
+    upgrade: (id: T.FarmUpgradeId) => http<T.FarmState>('POST', '/farm/upgrade', { id }),
+    feed: (petId: number, crop: string) => http<T.FarmFeedRes>('POST', '/farm/feed', { petId, crop }),
+  },
 
   eggs: () => http<T.Egg[]>('GET', '/eggs'),
   eggHistory: () => http<BagEgg[]>('GET', '/eggs/history'),
@@ -107,5 +119,6 @@ export const api = {
     setPetLevel: (id: number, petId: number, level: number) => http<AdminStudent>('PUT', `/admin/students/${id}/pets/${petId}`, { level }),
     setProgress: (id: number, upTo: number, stars: number, chapter = 1) => http<AdminStudent>('PUT', `/admin/students/${id}/progress`, { chapter, upTo, stars }),
     setPity: (id: number, value: number) => http<AdminStudent>('PUT', `/admin/students/${id}/pity`, { value }),
+    farm: (id: number, body: { clover?: number; grow?: boolean }) => http<AdminStudent>('POST', `/admin/students/${id}/farm`, body),
   },
 }

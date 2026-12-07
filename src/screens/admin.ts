@@ -18,7 +18,7 @@ const STATUS_KO: Record<string, string> = { draft: '초안', approved: '승인',
 const MAINS: [MainTab, string][] = [['dash', '📊 현황'], ['questions', '📝 문제 관리'], ['reports', '🚩 신고'], ['settings', '⚙ 게임 설정'], ['students', '👤 학생 도구'], ['sql', '🧪 SQL 실험실']]
 const SUBS: Record<string, [string, string][]> = {
   dash: [['overview', '한눈에 보기'], ['progress', '학생 진행']],
-  students: [['story', '📖 스토리 진행'], ['egg', '🥚 알 주기'], ['dex', '🐾 도감 열기'], ['owned', '🧸 가진 펫'], ['pity', '🎲 신화 알 테스트']],
+  students: [['story', '📖 스토리 진행'], ['egg', '🥚 알 주기'], ['dex', '🐾 도감 열기'], ['owned', '🧸 가진 펫'], ['pity', '🎲 신화 알 테스트'], ['farm', '🌱 농장']],
   settings: [['stage', '🗺 스테이지'], ['first', '🥚 첫 클리어 알'], ['drop', '🎲 드롭 확률'], ['shop', '🛍 상점 가격']],
 }
 const SLOT_KO: Record<string, string> = { stage1: '1스테이지', stage2: '2스테이지', stage3: '3스테이지', stage4: '4스테이지', stage5: '5스테이지', stage6: '6스테이지', boss: '보스' }
@@ -119,6 +119,13 @@ export async function adminScreen(body: HTMLElement): Promise<void> {
         panel = `<h3>🧸 가진 펫 <small>모습(레벨)을 바로 바꿀 수 있어요</small></h3>${d.pets.length ? `<table class="t"><tr><th></th><th>이름</th><th>종류</th><th>모습</th></tr>
           ${d.pets.map((p) => `<tr><td style="width:44px"><div style="width:40px;height:40px">${petImg(p.speciesId, p.form)}</div></td><td>${p.isPartner ? '★ ' : ''}${esc(p.nickname)}</td><td class="small">${esc(d.species.find((s) => s.id === p.speciesId)?.nameKo ?? p.speciesId)}</td>
             <td><select class="inp" style="width:auto" data-petlv="${p.id}">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((lv) => `<option value="${lv}" ${lv === p.level ? 'selected' : ''}>Lv.${lv} · ${FORM_KO[lv >= 10 ? 'shining' : lv >= 7 ? 'adult' : lv >= 4 ? 'junior' : 'baby']}</option>`).join('')}</select></td></tr>`).join('')}</table>` : '<p class="mute">아직 펫이 없어요.</p>'}`
+      } else if (d && s2 === 'farm') {
+        panel = `<h3>🌱 농장 테스트 <small>클로버 ${d.clover ?? 0}개</small></h3>
+          ${d.unlocks.includes('farm') ? `<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><input class="inp" style="width:100px" type="number" min="-10000" max="10000" id="clv" value="100"> 클로버
+            <button class="btn" data-act="giveClover">주기 (빼려면 음수)</button>
+            <button class="btn gold" data-act="growAll">🌾 심은 작물 모두 바로 다 자라게</button></div>
+          <p class="small mute">클로버는 clover_ledger에 ADMIN으로 기록돼요. 작물은 다음 화면 새로고침 때 "수확해요!"로 바뀌어요.</p>`
+          : '<p class="mute">이 학생은 아직 농장이 열리지 않았어요. 📖 스토리 진행에서 1장 4스테이지까지 클리어로 바꾸면 열려요.</p>'}`
       } else if (d) {
         panel = `<h3>🎲 신화 알 테스트 <small>코덱스의 호의 (보스 다시 깨기 50번이면 신화 확정)</small></h3>
           <div class="row" style="gap:8px;align-items:center"><input class="inp" style="width:80px" type="number" min="0" max="49" id="pity" value="${d.mythicPity}"> / 50
@@ -251,6 +258,12 @@ export async function adminScreen(body: HTMLElement): Promise<void> {
     },
     giveAll: async () => {
       try { await api.admin.givePets(stuId!, 'ALL', Number($<HTMLSelectElement>('#petLv', body).value)); toast('도감을 모두 열었어요'); await draw() } catch (e) { showError(e) }
+    },
+    giveClover: async () => {
+      try { await api.admin.farm(stuId!, { clover: Number($<HTMLInputElement>('#clv', body).value) }); toast('클로버를 바꿨어요'); await draw() } catch (e) { showError(e) }
+    },
+    growAll: async () => {
+      try { await api.admin.farm(stuId!, { grow: true }); toast('심은 작물이 모두 다 자랐어요'); await draw() } catch (e) { showError(e) }
     },
     setPity: async () => {
       try { await api.admin.setPity(stuId!, Number($<HTMLInputElement>('#pity', body).value)); toast('저장했어요'); await draw() } catch (e) { showError(e) }

@@ -42,6 +42,7 @@ export interface Pet {
   isPartner: boolean
   mood: Mood
   fedToday: boolean
+  grazing: boolean // resting in the farm's pasture
   skills: SkillInfo[] // always 4
   passiveKo: string | null
 }
@@ -59,7 +60,7 @@ export interface Me {
   battleRoomUnlocked: boolean
   mythicPity: number // 0..50
   nestSlots: number
-  unlocked: { myRoom: boolean; shop: boolean; quests: boolean; hint: boolean; nest: boolean }
+  unlocked: { myRoom: boolean; shop: boolean; quests: boolean; hint: boolean; nest: boolean; farm: boolean }
   today: { rewardedBattles: number; cellsEarned: number; firstClearBonusAvailable: boolean }
 }
 
@@ -315,3 +316,26 @@ export interface Api {
   shop(): Promise<ShopItem[]>
   buy(itemId: string): Promise<{ cells: number; item: ShopItem }>
 }
+
+/* ---------- 펫 농장 (server/farm.ts) ---------- */
+export type FarmUpgradeId = 'pasture' | 'plots' | 'basket'
+export interface FarmPet { petId: number; speciesId: string; nickname: string; level: number; form: PetForm; type: Category; rarity: Rarity; rate: number; fieldBonus: boolean }
+export interface FarmPlot { idx: number; crop: string; daysGrown: number; days: number; wateredToday: boolean; ready: boolean }
+export interface FarmCrop { id: string; nameKo: string; days: number; price: number; xp: number; yield: number; loves: Category | null }
+export interface FarmState {
+  clover: number
+  basket: number // clover waiting in the pasture basket
+  basketCap: number
+  ratePerHour: number
+  fieldType: Category // today's field: this type earns x1.5
+  pastureSlots: number
+  maxPasture: number
+  pets: FarmPet[]
+  plots: (FarmPlot | null)[] // one entry per plot the student owns; null = empty
+  maxPlots: number
+  food: Record<string, number>
+  crops: FarmCrop[]
+  upgrades: { id: FarmUpgradeId; nameKo: string; price: number; available: boolean }[]
+  rain: { usedToday: boolean; wonToday: boolean }
+}
+export interface FarmFeedRes { xp: number; loved: boolean; levelUp: FinishRes['levelUp']; farm: FarmState }
