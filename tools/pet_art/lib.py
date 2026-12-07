@@ -28,20 +28,51 @@ def shade(d, fill, op=1.0):
     return f'<path d="{d}" fill="{fill}" opacity="{op}"/>'
 
 
+# Battle expressions (build_faces.py). "normal" draws the original art unchanged.
+# focus = determined, surprised, hurt, happy, sad. Set FACE["now"] before calling a pet function.
+FACE = {"now": "normal"}
+FACES = ["focus", "surprised", "hurt", "happy", "sad"]
+TEAR = "#7DD3FC"
+
+
+def tear(x, y, k=1.0):
+    return P(f"M{x},{y} q{9*k:.1f},{14*k:.1f} 0,{22*k:.1f} q{-9*k:.1f},{-8*k:.1f} 0,{-22*k:.1f} Z", TEAR, sw=2.5)
+
+
+def eye_face(x, y, s, w, h, iris, look):
+    """Side-view eye (adult / shining forms) for a battle expression."""
+    f = FACE["now"]
+    if f == "happy":    # ^ closed smiling eye
+        return P(f"M{x-w},{y+h*0.35} Q{x},{y-h*1.3} {x+w},{y+h*0.2}", "none", sw=5)
+    if f == "hurt":     # > squeezed shut
+        return P(f"M{x-w*0.8},{y-h*0.9} L{x+w*0.7},{y} L{x-w*0.8},{y+h*0.9}", "none", sw=5)
+    if f == "surprised":  # wide round eye, small pupil, brow up high
+        g = E(x, y, w * 0.78, h * 1.05, "#FFFFFF", sw=3)
+        g += f'<circle cx="{x+2*s*look}" cy="{y}" r="{2.6*s}" fill="{OUT}"/>'
+        return g + P(f"M{x-w},{y-h*1.7} Q{x},{y-h*2.3} {x+w},{y-h*1.8}", "none", sw=4)
+    return None
+
+
 def eye(x, y, s, iris, look=1, fierce=True):
     """Anime battle eye facing right. s = size. look=1 right."""
     s = s * 1.4
     w, h = 11 * s, 9 * s
+    special = eye_face(x, y, s, w, h, iris, look) if FACE["now"] != "normal" else None
+    if special:
+        return special
+    down = 2.4 * s if FACE["now"] == "sad" else 0
     # almond with angled top
     d = (f"M{x-w},{y+h*0.1} Q{x-w*0.4},{y-h*1.15} {x+w},{y-h*0.55} "
          f"Q{x+w*0.6},{y+h*1.0} {x-w},{y+h*0.1} Z")
     g = P(d, "#FFFFFF", sw=3)
-    g += f'<circle cx="{x+2*s*look}" cy="{y}" r="{6.2*s}" fill="{iris}"/>'
-    g += f'<circle cx="{x+2.6*s*look}" cy="{y+0.4*s}" r="{3.2*s}" fill="{OUT}"/>'
-    g += f'<circle cx="{x+0.2*s}" cy="{y-2.6*s}" r="{1.9*s}" fill="#FFFFFF"/>'
-    g += f'<circle cx="{x+4.2*s}" cy="{y+2.2*s}" r="{0.9*s}" fill="#FFFFFF"/>'
-    if fierce:  # brow
-        g += P(f"M{x-w*1.05},{y-h*0.95} L{x+w*1.05},{y-h*0.35}", "none", sw=4.5)
+    g += f'<circle cx="{x+2*s*look}" cy="{y+down}" r="{6.2*s}" fill="{iris}"/>'
+    g += f'<circle cx="{x+2.6*s*look}" cy="{y+0.4*s+down}" r="{3.2*s}" fill="{OUT}"/>'
+    g += f'<circle cx="{x+0.2*s}" cy="{y-2.6*s+down}" r="{1.9*s}" fill="#FFFFFF"/>'
+    g += f'<circle cx="{x+4.2*s}" cy="{y+2.2*s+down}" r="{0.9*s}" fill="#FFFFFF"/>'
+    if FACE["now"] == "sad":  # worried brow (inner end up) and a tear
+        return g + P(f"M{x-w*1.05},{y-h*0.6} L{x+w*1.05},{y-h*1.45}", "none", sw=4.5) + tear(x - w * 0.2, y + h * 1.1, 0.8)
+    if fierce or FACE["now"] == "focus":  # brow
+        g += P(f"M{x-w*1.05},{y-h*0.95} L{x+w*1.05},{y-h*0.35}", "none", sw=6 if FACE["now"] == "focus" else 4.5)
     return g
 
 
