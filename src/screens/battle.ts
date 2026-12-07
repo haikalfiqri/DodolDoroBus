@@ -13,6 +13,11 @@ import { gridHTML, runGrid, sceneHTML } from '../ui/qpic'
  * Battle: startBattle -> [ useSkill -> answer (pet question) -> answer (anomaly dodge) ] x rounds -> finish.
  * The server picks every question, keeps the answer key and decides every effect. This screen only draws.
  */
+/** small pixel props on the question panel's bottom corners (traffic cones and leaves, as in the panel design) */
+const CONE = '<svg viewBox="0 0 10 11" shape-rendering="crispEdges" aria-hidden="true"><rect x="4" y="0" width="2" height="2" fill="#f97316"/><rect x="3" y="2" width="4" height="2" fill="#fff"/><rect x="3" y="4" width="4" height="2" fill="#f97316"/><rect x="2" y="6" width="6" height="2" fill="#fff"/><rect x="2" y="8" width="6" height="1" fill="#f97316"/><rect x="0" y="9" width="10" height="2" fill="#c2410c"/></svg>'
+const LEAF = '<svg viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true"><rect x="5" y="1" width="4" height="2" fill="#4ade80"/><rect x="3" y="3" width="5" height="2" fill="#22c55e"/><rect x="2" y="5" width="4" height="2" fill="#16a34a"/><rect x="1" y="7" width="2" height="2" fill="#15803d"/></svg>'
+const QX_PROPS = `<span class="qx-prop cone l">${CONE}</span><span class="qx-prop leaf l">${LEAF}</span><span class="qx-prop cone r">${CONE}</span><span class="qx-prop leaf r">${LEAF}</span>`
+
 export async function battleScreen(body: HTMLElement, params: Record<string, string>): Promise<void> {
   const me = getMe()!
   const chN = Number(/^c(\d+)s/.exec(params.stageId)?.[1] ?? 1)
@@ -32,8 +37,9 @@ export async function battleScreen(body: HTMLElement, params: Record<string, str
   const say = (t: string) => t.replaceAll('{pet}', state.pet.nickname).replaceAll('{player}', me.nickname)
 
   body.innerHTML = `<div class="battle">
-    <div class="btop"><span>${state.ghost ? `👻 ${esc(state.ghost.nickname)}의 기록 ${state.ghost.score}점에 도전 · ` : `${chN}장 · `}${esc(stage.nameKo)}</span><span class="c" id="round"></span>
-      <div class="timer" id="tmr" style="visibility:hidden"><span id="tl"></span><div class="tb"><i id="tf"></i></div><b id="ts"></b></div>
+    <div class="btop"><span class="bt-stage">${state.ghost ? `👻 ${esc(state.ghost.nickname)}의 기록 ${state.ghost.score}점에 도전 · ` : `<b>${chN}장</b>`}${esc(stage.nameKo)}</span>
+      <div class="c"><div class="bt-round"><span class="bt-rl">ROUND</span><b id="round"></b><span class="bt-pips" id="pips"></span></div></div>
+      <div class="timer" id="tmr" style="visibility:hidden"><span class="bt-ic" aria-hidden="true">⏱</span><span id="tl"></span><div class="tb"><i id="tf"></i></div><b id="ts"></b></div>
       <button class="tb-btn" data-act="sound" id="snd">${sfx.on ? '🔊' : '🔇'}</button><button class="tb-btn" data-act="report" title="문제 신고">🚩</button><button class="tb-btn" data-act="exit">나가기</button></div>
     <div class="scene ${stage.isBoss ? 'boss' : ''}" id="scene">
       <div class="plat o"></div><div class="anomaly" id="op">${anomalySprite(stage.id, stage.isBoss)}</div>
@@ -50,7 +56,10 @@ export async function battleScreen(body: HTMLElement, params: Record<string, str
 
   function panels(): void {
     const s = state
-    $('#round', body).textContent = `라운드 ${Math.min(s.round, s.maxRounds)} / ${s.maxRounds}`
+    const rnd = Math.min(s.round, s.maxRounds)
+    $('#round', body).textContent = `${rnd} / ${s.maxRounds}`
+    // one pip per round: done (gold), now (glowing), still to come (dim)
+    $('#pips', body).innerHTML = Array.from({ length: s.maxRounds }, (_, i) => `<i class="${i + 1 < rnd ? 'done' : i + 1 === rnd ? 'now' : ''}"></i>`).join('')
     $('#gBar', body).style.width = `${(Math.max(0, s.gauge) / s.maxGauge) * 100}%`
     $('#gNum', body).textContent = `${Math.max(0, s.gauge)} / ${s.maxGauge}`
     const e = $('#eBar', body)
@@ -79,6 +88,7 @@ export async function battleScreen(body: HTMLElement, params: Record<string, str
       $('#tf', body).style.width = `${(left / (sec * 1000)) * 100}%`
       $('#ts', body).textContent = `${Math.ceil(left / 1000)}초`
       t.classList.toggle('low', left < 5000)
+      t.classList.toggle('mid', left >= 5000 && left < sec * 500)   // under half the time: gold, under 5 s: red
       if (left <= 0) { stopTimer(); void submit(null) }
     }
     tick(); timer = setInterval(tick, 250)
@@ -88,10 +98,11 @@ export async function battleScreen(body: HTMLElement, params: Record<string, str
   /* ---------- drawing the bottom panel ---------- */
   function drawSkills(): void {
     question = null
+    bottom.classList.remove('dodge')
     bottom.innerHTML = `<div class="qhead"><b>⚔ 내 차례: 스킬을 골라요</b><span class="small mute">맞히면 게이지 -(위력 × 콤보 ×${state.combo.toFixed(1)}) · 틀려도 벌칙 없음</span></div>
-      <div class="skills">${state.pet.skills.map((k) => `<button class="skill ${k.category === state.pet.type ? 'match' : ''} ${k.signature ? 'sig' : ''}" data-act="skill" data-id="${k.id}">
-        <span class="row between"><b>${CAT_ICON[k.category]} ${esc(k.nameKo)}</b>${k.signature ? '<span class="tag">시그니처</span>' : ''}</span>
-        <span class="small"><span class="tag cat-${k.category}">${CAT_KO[k.category]}</span> ${k.category === state.pet.type ? '타입 보너스 +20%' : ''}</span>
+      ${QX_PROPS}<div class="skills">${state.pet.skills.map((k) => `<button class="skill sk-${k.category} ${k.category === state.pet.type ? 'match' : ''} ${k.signature ? 'sig' : ''}" data-act="skill" data-id="${k.id}">
+        <span class="row between"><b>${CAT_ICON[k.category]} ${esc(k.nameKo)}</b>${k.signature ? '<span class="qt">⭐ 시그니처</span>' : ''}</span>
+        <span class="small"><span class="qt">${CAT_KO[k.category]}</span> ${k.category === state.pet.type ? '타입 보너스 +20%' : ''}</span>
         <span class="pw">위력 ${Math.round(k.power * state.combo)}</span></button>`).join('')}</div>`
   }
   function drawQuestion(): void {
@@ -108,12 +119,12 @@ export async function battleScreen(body: HTMLElement, params: Record<string, str
     switch (p.kind) {
       case 'choice4': {
         const ic = p.icons
-        inner = `<div class="choices ${ic ? 'ich' : ''}">${p.choices.map((c, i) => `<button class="ch ${gone.includes(i) ? 'gone' : ''}" data-act="ans" data-v="${i}"><b>${i + 1}</b>${ic?.[i] ? `<span class="ic">${esc(ic[i])}</span>` : ''}<span>${esc(c)}</span></button>`).join('')}</div>`; break
+        inner = `<div class="choices ${ic ? 'ich' : ''} ${p.choices.some((c) => [...c].length > 12) ? 'long' : ''}">${p.choices.map((c, i) => `<button class="ch c${(i % 4) + 1} ${gone.includes(i) ? 'gone' : ''}" data-act="ans" data-v="${i}"><b>${i + 1}</b>${ic?.[i] ? `<span class="ic ${[...ic[i]].length > 2 ? 'many' : ''}">${esc(ic[i])}</span>` : ''}<span>${esc(c)}</span></button>`).join('')}</div>`; break
       }
       case 'ox':
         inner = `<div class="choices"><button class="ch ox o" data-act="ox" data-v="O">O</button><button class="ch ox x" data-act="ox" data-v="X">X</button></div>`; break
       case 'puzzle':
-        inner = `<div class="choices">${p.choices.map((c, i) => `<button class="ch ${gone.includes(i) ? 'gone' : ''}" data-act="ans" data-v="${i}"><b>${i + 1}</b>${esc(c)}</button>`).join('')}</div>`; break
+        inner = `<div class="choices">${p.choices.map((c, i) => `<button class="ch c${(i % 4) + 1} ${gone.includes(i) ? 'gone' : ''}" data-act="ans" data-v="${i}"><b>${i + 1}</b><span>${esc(c)}</span></button>`).join('')}</div>`; break
       case 'keyword':
         if (p.tiles && p.len) {
           // tap letters into the boxes; tap a filled box to take the letter back
@@ -130,7 +141,7 @@ export async function battleScreen(body: HTMLElement, params: Record<string, str
         inner = `<div class="small mute order-hint">${cmd ? '🤖 명령 블록을 실행할 순서대로 눌러요' : '순서대로 눌러서 칸을 채워요'} · 채운 칸을 누르면 빠져요</div>
           <div class="slots flow">${p.items.map((_, k) => { const x = picks[k]; return `${k ? '<i class="arrow">→</i>' : ''}<button class="slot ${x !== undefined ? 'on' : ''} ${cmd ? 'cmd' : ''}" data-act="unpick" data-k="${k}"><b>${k + 1}</b>${x !== undefined ? esc(p.items[x]) : '<span class="mute">?</span>'}</button>` }).join('')}</div>
           <div class="ordwrap">
-            <div class="choices">${p.items.map((t, i) => picks.includes(i) ? '' : `<button class="ch" data-act="pick" data-v="${i}">${cmd ? '▶ ' : ''}${esc(t)}</button>`).join('')}</div>
+            <div class="choices">${p.items.map((t, i) => picks.includes(i) ? '' : `<button class="ch c${(i % 4) + 1}" data-act="pick" data-v="${i}">${cmd ? '▶ ' : ''}${esc(t)}</button>`).join('')}</div>
             <div class="ord-btns"><button class="btn out sm" data-act="reset">↺ 다시</button><button class="btn" data-act="send" ${picks.length < p.items.length ? 'disabled' : ''}>확인 ▶</button></div>
           </div>`; break
       }
@@ -142,13 +153,18 @@ export async function battleScreen(body: HTMLElement, params: Record<string, str
           <div style="align-self:end"><button class="btn" data-act="sendPx">확인 ▶</button></div></div>`; break
       }
     }
-    bottom.innerHTML = `<div class="qhead"><span>${dodge ? '<span class="tag" style="background:#fecaca">💨 피하기</span>' : '<span class="tag" style="background:#fde68a">⚔ 공격</span>'}
-        <span class="tag cat-${q.category}">${CAT_KO[q.category]}</span> <span class="tag">${TYPE_KO[q.missionType]}</span></span>
-        <span class="small mute">${dodge ? `맞히면 회피 + 콤보 · 틀리면 에너지 -${stage.isBoss ? 20 : 15}` : '맞히면 게이지가 내려가요'}</span></div>
-      ${pic ? `<div class="nq"><div class="qp">${pic}</div><div class="nq-r">` : ''}
-      <div class="qtext">${esc(q.prompt)}</div>${inner}
-      ${q.hintAvailable && !dodge && !gone.length ? `<div style="margin-top:8px"><button class="btn out sm" data-act="hint">🔎 리코의 분석 (3셀): 오답 하나 지우기</button></div>` : ''}
-      ${pic ? '</div></div>' : ''}`
+    // question panel (pixel frame): tab on the frame, then picture sign | question plaque | answers. Styled in theme.css ("question panel").
+    const n = [...q.prompt].length
+    bottom.classList.toggle('dodge', dodge)
+    bottom.innerHTML = `<div class="qx-tab"><span class="qt ${dodge ? 'dge' : 'atk'}">${dodge ? '💨 피하기' : '⚔ 공격'}</span>
+        <span class="qt">${CAT_ICON[q.category]} ${CAT_KO[q.category]}</span><span class="qt">${TYPE_KO[q.missionType]}</span></div>
+      <div class="qx-rule">${dodge ? `맞히면 회피 + 콤보 · 틀리면 에너지 -${stage.isBoss ? 20 : 15}` : '맞히면 게이지가 내려가요'}</div>
+      <div class="qx-cols ${pic ? '' : 'nopic'}">
+        ${pic ? `<div class="qx-sign px"><div class="qp px">${pic}</div></div>` : ''}
+        <div class="qx-mid"><div class="qx-plaque px"><div class="px"><div class="qtext ${n > 34 ? 'l' : n > 24 ? 'm' : ''}">${esc(q.prompt)}</div></div></div>
+          ${q.hintAvailable && !dodge && !gone.length ? '<button class="qx-hint px" data-act="hint">🔎 리코의 분석 (3셀) : 오답 하나 지우기</button>' : ''}</div>
+        <div class="qx-ans">${inner}</div>
+      </div>${QX_PROPS}`
     const f = bottom.querySelector<HTMLFormElement>('#kwf')
     if (f) { f.onsubmit = (e) => { e.preventDefault(); void submit($<HTMLInputElement>('#kw', body).value) }; $<HTMLInputElement>('#kw', body).focus() }
   }
@@ -162,11 +178,17 @@ export async function battleScreen(body: HTMLElement, params: Record<string, str
   }
   function drawFeedback(r: AnswerRes, q: Question): void {
     const over = r.state.phase === 'WON' || r.state.phase === 'LOST'
-    bottom.innerHTML = `<div class="feedback"><div>
-        <span class="verdict ${r.correct ? 'ok' : 'no'}">${r.correct ? '⭕ 정답!' : '❌ 아쉬워요'}</span> <b style="margin-left:8px">${esc(r.effect.noteKo)}</b>
-        <div class="explain"><b>📘 해설</b> ${esc(r.explanation)}<div class="small" style="margin-top:4px"><b>정답:</b> ${esc(answerText(q, r.correctAnswer))}</div></div>
-        ${r.correct ? '' : '<div class="small mute" style="margin-top:6px">틀려도 괜찮아요! 해설을 읽고 다음에 맞혀 봐요.</div>'}</div>
-      <div style="display:grid;gap:8px"><button class="btn big ${over ? 'gold' : ''}" data-act="next" id="nextBtn">${over ? '결과 보기 ▶' : r.nextQuestion ? '⚠ 상대 차례 ▶' : '다음 라운드 ▶'}</button></div></div>`
+    bottom.classList.remove('dodge')
+    // same frame as the question: verdict board | explanation plaque | next button
+    bottom.innerHTML = `<div class="qx-tab"><span class="qt ${r.correct ? 'ok' : 'no'}">${r.correct ? '⭕ 정답' : '❌ 오답'}</span><span class="qt">📘 해설</span></div>
+      <div class="feedback fb">
+        <div class="fb-verdict px ${r.correct ? 'ok' : 'no'}"><div class="fb-big">${r.correct ? '⭕ 정답!' : '❌ 아쉬워요'}</div>
+          <div class="fb-note">${esc(r.effect.noteKo)}</div>
+          ${r.correct ? '' : '<div class="fb-cheer">틀려도 괜찮아요! 해설을 읽고 다음에 맞혀 봐요.</div>'}</div>
+        <div class="qx-plaque px"><div class="px fb-explain"><p>${esc(r.explanation)}</p>
+          <p class="fb-ans"><span class="qt atk">정답</span> ${esc(answerText(q, r.correctAnswer))}</p></div></div>
+        <div class="fb-next"><button class="btn big ${over ? 'gold' : ''}" data-act="next" id="nextBtn">${over ? '결과 보기 ▶' : r.nextQuestion ? '⚠ 상대 차례 ▶' : '다음 라운드 ▶'}</button></div>
+      </div>${QX_PROPS}`
     setTimeout(() => body.querySelector<HTMLButtonElement>('#nextBtn')?.focus(), 50)
   }
 
@@ -315,7 +337,7 @@ export async function battleScreen(body: HTMLElement, params: Record<string, str
     mail: () => go('mail'), room: () => go('room'), map: () => go('map'), br: () => go('battleroom'),
     again: (el) => go('battle', { stageId: el.dataset.id! }),
   })
-  function submitMark(el: HTMLElement): void { el.style.outline = '3px solid #3b82f6' }
+  function submitMark(el: HTMLElement): void { el.classList.add('picked') }
 
   // keyboard: 1-4 for choices / skills, O/X, Enter = next
   const onKey = (e: KeyboardEvent) => {
