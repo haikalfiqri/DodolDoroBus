@@ -9,6 +9,7 @@
      hurt     "!" (놀람 face) → enemy orb flies → 아야 face, knocked back, sweat → shivers, shakes it off
    The pet's faces are drawn by tools/pet_art/build_faces.py: /art/svg/pet_<id>_<form>_<face>.svg. */
 
+import { tr } from '../i18n'
 import type { Category } from '../types'
 
 export const CAT_COLOR: Record<Category, string> = { digital: '#38bdf8', ai: '#a78bfa', making: '#fbbf24', computing: '#34d399' }
@@ -190,7 +191,7 @@ export async function petAttack(scene: HTMLElement, pet: HTMLElement, enemy: HTM
   const from = await windUpAndThrow(scene, pet, color)
   await orb(scene, from, at(enemy, scene, 0.5), color, hit ? 700 : 650, !hit)
   if (!hit) {
-    floatText(scene, enemy, '빗나감', 'miss', 0.8)
+    floatText(scene, enemy, tr('빗나감', 'Miss'), 'miss', 0.8)
     setFace(pet, 'surprised')
     mark(scene, 'dots', at(pet, scene, 0.02, 0.78), 54, 900, -4)
     await play(pet, [{ transform: 'none' }, { transform: 'rotate(-7deg)', offset: 0.3 }, { transform: 'rotate(-7deg) translateY(4px) scale(1.02,.96)', offset: 0.7 }, { transform: 'translateY(4px) scale(1.02,.96)' }], 700)
@@ -207,7 +208,7 @@ export async function petAttack(scene: HTMLElement, pet: HTMLElement, enemy: HTM
   void flash(enemy, 'white')
   void play(enemy, [{ transform: 'none' }, { transform: 'translateX(30px) rotate(9deg)' }, { transform: 'translateX(-10px) rotate(-3deg)' }, { transform: 'none' }], 600, 'ease-out')
   floatText(scene, enemy, `-${damage}`, 'dmg', big ? 1.3 : 1.1)
-  if (combo > 1) setTimeout(() => floatText(scene, enemy, `콤보 ×${combo.toFixed(1)}`, 'combo', 0.55), t(220))
+  if (combo > 1) setTimeout(() => floatText(scene, enemy, `${tr('콤보 ', 'Combo ')}×${combo.toFixed(1)}`, 'combo', 0.55), t(220))
   // 신남: two small hops and sparkles
   setFace(pet, 'happy')
   mark(scene, 'star', at(pet, scene, 0.15, 0.85))
@@ -265,7 +266,7 @@ export async function petDodge(scene: HTMLElement, pet: HTMLElement, enemy: HTML
     560, 'cubic-bezier(.2,.7,.4,1)')
   await flight
   setFace(pet, 'happy')
-  floatText(scene, pet, '회피!', 'dodge', 0.9)
+  floatText(scene, pet, tr('회피!', 'Dodged!'), 'dodge', 0.9)
   mark(scene, 'star', at(pet, scene, 0.2, 0.9), 44)
   await play(pet, [{ transform: landed }, { transform: 'translate(-12px,-10px)', offset: 0.5 }, { transform: 'none' }], 420)
   await wait(250)
@@ -344,7 +345,7 @@ export async function resultLose(root: HTMLElement): Promise<void> {
   img?.animate([{ filter: 'grayscale(.45) brightness(.82)' }, { filter: 'none' }], { duration: t(800), fill: 'forwards' })
   setFace(pet, 'focus')
   await done(pet.animate([{ transform: bowed }, { transform: 'translateY(-6px) rotate(-3deg)', offset: 0.6 }, { transform: 'none' }], { duration: t(700), easing: 'ease-out', fill: 'forwards' }))
-  const say = add(left, 'fx-say', at(pet, left, 0.12, 1.02), '', '다시 해 보자!')
+  const say = add(left, 'fx-say', at(pet, left, 0.12, 1.02), '', tr('다시 해 보자!', 'Let\'s try again!'))
   say.animate([{ transform: 'translate(-50%,-50%) scale(.3)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1.1)', opacity: 1, offset: 0.6 }, { transform: 'translate(-50%,-50%)', opacity: 1 }],
     { duration: t(420), fill: 'forwards' })
 }

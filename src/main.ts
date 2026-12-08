@@ -5,6 +5,7 @@ import type { Me } from './types'
 import { esc, onAct, showError, toast } from './ui/dom'
 import { MOOD_COL, petImg } from './ui/sprites'
 import { sfx } from './ui/sound'
+import { tr, langLabel, toggleLang } from './i18n'
 import { loginScreen } from './screens/login'
 import { onboardingScreen } from './screens/onboarding'
 import { hubScreen } from './screens/hub'
@@ -39,16 +40,16 @@ const SCREENS: Record<string, { fn: Screen; bar: boolean; flush?: boolean; fixed
 
 /** Title band shown above a page (prototype layout). Screens without one draw their own top. */
 const BAND: Record<string, [string, string]> = {
-  mail: ['우편함', '코덱스의 시험 보상은 모두 우편함으로 와요. 받기를 누르면 셀이 들어와요.'],
-  report: ['보이드 리포트', '이번 주 DIMC 분야별 정답률을 지난주와 비교해요.'],
-  battleroom: ['배틀룸', '주간 시험과 친구 기록 도전. 같은 시간에 접속하지 않아도 돼요.'],
+  mail: [tr('우편함', 'Mailbox'), tr('코덱스의 시험 보상은 모두 우편함으로 와요. 받기를 누르면 셀이 들어와요.', 'All Codex\'s Trial rewards arrive in your mailbox. Press Claim to get your cells.')],
+  report: [tr('보이드 리포트', 'Void\'s Report'), tr('이번 주 DIMC 분야별 정답률을 지난주와 비교해요.', 'Compare this week\'s DIMC accuracy by category with last week.')],
+  battleroom: [tr('배틀룸', 'Battle Room'), tr('주간 시험과 친구 기록 도전. 같은 시간에 접속하지 않아도 돼요.', 'Weekly Trial and friends\' records. No need to be online at the same time.')],
 }
 /** Screens that show the game tab bar under the DOROBUS header. */
 const GAME_TABS: Record<string, Tab> = { map: 'map', farm: 'farm', room: 'room', bag: 'bag', shop: 'shop', report: 'report', battleroom: 'battleroom', mail: 'mail' }
-let chapterProgress = '1장 · 0 / 7'
+let chapterProgress = tr('1장 · 0 / 7', 'Ch.1 · 0 / 7')
 /** hub/map call this so the tab bar can show "2장 · x / 7" */
 export function setChapterProgress(n: number, ch = 1, total = 7): void {
-  chapterProgress = `${ch}장 · ${n} / ${total}`
+  chapterProgress = tr(`${ch}장 · ${n} / ${total}`, `Ch.${ch} · ${n} / ${total}`)
   const t = document.querySelector('.pv-ttl small'); if (t) t.textContent = chapterProgress
 }
 
@@ -65,7 +66,7 @@ const body = document.getElementById('body')!
 let current = ''
 
 const LOGO = '<svg viewBox="0 0 30 20" aria-hidden="true"><path d="M0 0h11v4.5H4.5v3.3H11v4.4H4.5v3.3H11V20H0z" fill="#3b82f6"/><path d="M13.5 0h6.5c5.6 0 9 4.4 9 10s-3.4 10-9 10h-6.5z" fill="#2563eb"/><path d="M18 4.5v11h2c2.7 0 4.5-2.2 4.5-5.5S22.7 4.5 20 4.5z" fill="#fff"/></svg>'
-const NAV = ['대시보드', '내 수업', '도로톡', '공작소', '미니게임', '공지']
+const NAV = [tr('대시보드', 'Dashboard'), tr('내 수업', 'My Classes'), tr('도로톡', 'DoroTalk'), tr('공작소', 'Workshop'), tr('미니게임', 'Mini Games'), tr('공지', 'Notices')]
 
 function drawBar(): void {
   const s = SCREENS[current]
@@ -76,27 +77,28 @@ function drawBar(): void {
   const badge = (n: number) => (n ? `<u>${n}</u>` : '')
   const tab = GAME_TABS[current]
   bar.innerHTML = `<header class="site"><div class="wrap"><div class="site-row">
-    <button class="logo" data-act="home">${LOGO}DOROBUS${student ? '' : '<span class="adm">관리자</span>'}</button>
+    <button class="logo" data-act="home">${LOGO}DOROBUS${student ? '' : `<span class="adm">${tr('관리자', 'Admin')}</span>`}</button>
     <div class="site-right">
-    ${student ? `<span class="cellchip" title="셀: 우편 보상으로 받고 상점에서 써요"><i></i><b>${me.cells}</b></span>
-    <span class="heartchip" title="하트: 문제를 맞히면 받고, 펫 먹이를 줄 때 써요">❤<b>${me.hearts}</b></span>
-    <button class="tb-icon" data-act="mail" aria-label="우편함">✉${badge(me.unclaimedMail)}</button>` : ''}
+    ${student ? `<span class="cellchip" title="${tr('셀: 우편 보상으로 받고 상점에서 써요', 'Cells: earned from mail rewards, spent in the shop')}"><i></i><b>${me.cells}</b></span>
+    <span class="heartchip" title="${tr('하트: 문제를 맞히면 받고, 펫 먹이를 줄 때 써요', 'Hearts: earned by answering correctly, used to feed pets')}">❤<b>${me.hearts}</b></span>
+    <button class="tb-icon" data-act="mail" aria-label="${tr('우편함', 'Mailbox')}">✉${badge(me.unclaimedMail)}</button>` : ''}
     <div class="profile">
-      <button class="avatar" data-act="profile" aria-label="프로필 메뉴" aria-haspopup="menu"><span class="face">${face}</span><span class="nick">${esc(me.nickname)}</span> ⌄</button>
+      <button class="avatar" data-act="profile" aria-label="${tr('프로필 메뉴', 'Profile menu')}" aria-haspopup="menu"><span class="face">${face}</span><span class="nick">${esc(me.nickname)}</span> ⌄</button>
       <div class="pmenu" role="menu" hidden>
         <div class="pm-head"><div class="face big">${face}</div><div><b>${esc(me.nickname)}</b>
           ${p ? `<div class="small"><i class="mood-dot" style="background:${MOOD_COL[p.mood]}"></i>${esc(p.nickname)} · Lv.${p.level}</div>` : ''}</div></div>
-        ${student ? `<button role="menuitem" data-act="map">🗺 코덱스의 시험</button>
-        <button role="menuitem" data-act="room" ${me.unlocked.myRoom ? '' : 'disabled'}>📖 도감</button>
-        <button role="menuitem" data-act="bag">🎒 가방</button>
-        <button role="menuitem" data-act="mail">✉ 우편함 ${me.unclaimedMail ? `<span class="pm-badge">${me.unclaimedMail}</span>` : ''}</button>
-        <button role="menuitem" data-act="shop" ${me.unlocked.shop ? '' : 'disabled'}>🛍 상점</button>
-        <button role="menuitem" data-act="report">📊 리포트</button>` : '<button role="menuitem" data-act="home">🛠 관리자 페이지</button>'}
-        <button role="menuitem" data-act="sound">${sfx.on ? '🔊 소리 끄기' : '🔇 소리 켜기'}</button>
-        <hr><button role="menuitem" class="danger" data-act="logout">로그아웃</button>
+        ${student ? `<button role="menuitem" data-act="map">🗺 ${tr('코덱스의 시험', 'Codex\'s Trial')}</button>
+        <button role="menuitem" data-act="room" ${me.unlocked.myRoom ? '' : 'disabled'}>📖 ${tr('도감', 'Collection')}</button>
+        <button role="menuitem" data-act="bag">🎒 ${tr('가방', 'Bag')}</button>
+        <button role="menuitem" data-act="mail">✉ ${tr('우편함', 'Mailbox')} ${me.unclaimedMail ? `<span class="pm-badge">${me.unclaimedMail}</span>` : ''}</button>
+        <button role="menuitem" data-act="shop" ${me.unlocked.shop ? '' : 'disabled'}>🛍 ${tr('상점', 'Shop')}</button>
+        <button role="menuitem" data-act="report">📊 ${tr('리포트', 'Report')}</button>` : `<button role="menuitem" data-act="home">🛠 ${tr('관리자 페이지', 'Admin page')}</button>`}
+        <button role="menuitem" data-act="sound">${sfx.on ? tr('🔊 소리 끄기', '🔊 Sound off') : tr('🔇 소리 켜기', '🔇 Sound on')}</button>
+        <button role="menuitem" data-act="lang">${langLabel}</button>
+        <hr><button role="menuitem" class="danger" data-act="logout">${tr('로그아웃', 'Log out')}</button>
       </div>
     </div></div></div>
-    ${student && !tab ? `<nav class="site-nav">${NAV.map((n) => `<a class="${n === '미니게임' ? 'on' : ''}" data-act="${n === '미니게임' ? 'home' : 'dorobus'}">${n}</a>`).join('')}</nav>` : ''}</div></header>
+    ${student && !tab ? `<nav class="site-nav">${NAV.map((n) => `<a class="${n === NAV[4] ? 'on' : ''}" data-act="${n === NAV[4] ? 'home' : 'dorobus'}">${n}</a>`).join('')}</nav>` : ''}</div></header>
     ${student && tab ? gameTabs(me, tab, chapterProgress) : ''}`
   const b = BAND[current]
   band.innerHTML = b ? `<div class="band"><div class="wrap"><h1>${b[0]}</h1><p>${b[1]}</p></div></div>` : ''
@@ -107,7 +109,7 @@ function closeMenu(): void {
 }
 onAct(bar, {
   home: () => go(me?.role === 'ADMIN' ? 'admin' : 'hub'),
-  dorobus: () => toast('DOROBUS의 다른 메뉴예요 (이 프로젝트에서는 미니게임만 만들어요)'),
+  dorobus: () => toast(tr('DOROBUS의 다른 메뉴예요 (이 프로젝트에서는 미니게임만 만들어요)', 'This is another DOROBUS menu (this project only builds the mini game)')),
   map: () => go('map'),
   tab: async (el) => {
     if (el.dataset.why) { toast(el.dataset.why); return }
@@ -122,6 +124,7 @@ onAct(bar, {
   shop: () => go('shop'),
   report: () => go('report'),
   sound: () => { sfx.toggle(); drawBar() },
+  lang: () => toggleLang(),
   profile: (el) => {
     const open = bar.querySelector('.pmenu')?.toggleAttribute('hidden') === false
     el.setAttribute('aria-expanded', String(open))
@@ -139,7 +142,7 @@ export async function go(name: string, params: Record<string, string> = {}): Pro
   body.className = 'body' + (s.flush ? ' flush' : '') + (BAND[name] ? ' banded' : '')
   frame.classList.toggle('full', !s.bar)   // battle, login, onboarding keep the full-window game look
   frame.classList.toggle('fixed', !!s.fixed)
-  body.innerHTML = '<div class="empty">불러오는 중…</div>'
+  body.innerHTML = `<div class="empty">${tr('불러오는 중…', 'Loading…')}</div>`
   body.onclick = null
   document.getElementById('modal')?.remove()
   try {
@@ -150,7 +153,7 @@ export async function go(name: string, params: Record<string, string> = {}): Pro
   } catch (e) {
     if (e instanceof ApiError && e.status === 401) { me = null; current = 'login'; drawBar(); body.className = 'body flush'; body.innerHTML = ''; await loginScreen(body); return }
     showError(e)
-    body.innerHTML = `<div class="empty"><p>${esc((e as Error).message)}</p><button class="btn" onclick="location.reload()">다시 시도</button></div>`
+    body.innerHTML = `<div class="empty"><p>${esc((e as Error).message)}</p><button class="btn" onclick="location.reload()">${tr('다시 시도', 'Try again')}</button></div>`
   }
 }
 

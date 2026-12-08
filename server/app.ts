@@ -17,8 +17,11 @@ import { LAB, runLab } from './sqlLab.js'
 import * as farm from './farm.js'
 import type * as T from '../src/types.js'
 
+import { englishReplies } from './i18n.js'
+
 export const app = express()
 app.use(express.json({ limit: '200kb' }))
+app.use(englishReplies)
 
 const r = express.Router()
 const id = (req: Request) => req.session!.id
