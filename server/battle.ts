@@ -3,6 +3,7 @@
  * (works on serverless). Every endpoint locks that row (SELECT ... FOR UPDATE) inside a transaction,
  * so double-clicks or two tabs can never apply the same answer twice.
  */
+import { englishAnswers } from './i18n.js'
 import type { PoolClient } from 'pg'
 import { q, one, tx, kstDay, fail } from './db.js'
 import {
@@ -106,7 +107,7 @@ function grade(row: QRow, order: number[], a: T.Answer): [boolean, T.Answer] {
     case 'ox': return [a === row.answer, row.answer]
     case 'keyword': {
       const n = (s: unknown) => String(s).toLowerCase().replace(/\s+/g, '')
-      const list = row.answer as string[]
+      const list = [...(row.answer as string[]), ...englishAnswers(row.prompt)]
       return [a !== null && list.some((x) => n(x) === n(a)), list[0]]
     }
     case 'order': case 'command_order': {
