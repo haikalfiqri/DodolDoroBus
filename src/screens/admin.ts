@@ -42,16 +42,13 @@ export async function adminScreen(body: HTMLElement): Promise<void> {
         <div class="tiles">${[['학생', t.students], ['승인된 문제', t.approved], ['초안', t.drafts], ['미확인 신고', t.reports], ['배틀', t.battles], ['답한 문제', t.answers], ['펫', t.pets], ['부화한 알', t.hatched]].map(([k, v]) => `<div class="tile"><small>${k}</small><b>${v}</b></div>`).join('')}</div>
         <div class="grid2"><div class="box"><h3>분야별 (DIMC) <small>문제 수 · 학생 정답률</small></h3>
             <table class="t"><tr><th>분야</th><th>승인 문제</th><th>정답률</th></tr>${s.byCat.map((c: any) => `<tr><td>${c.name_ko}</td><td>${c.approved}</td><td>${c.accuracy}%</td></tr>`).join('')}</table>
-            <div class="sql">SELECT c.name_ko, count(q.*) FILTER (WHERE q.status='approved'),
-  avg(t.is_correct::int) FROM question_categories c
-  LEFT JOIN questions q ON q.category_id = c.id ...</div></div>
+            <div class="sql">${esc(s.sql.byCat)}</div></div>
           <div class="box"><h3>가장 어려운 문제 <small>2번 이상 나온 문제</small></h3>
             <table class="t"><tr><th>문제</th><th>답변</th><th>정답률</th></tr>${s.hardest.map((h: any) => `<tr><td>${esc(h.prompt)}</td><td>${h.answered}</td><td>${h.accuracy}%</td></tr>`).join('') || '<tr><td colspan="3" class="mute">아직 데이터가 없어요</td></tr>'}</table>
-            <div class="sql">SELECT q.prompt, count(*), avg(t.is_correct::int) FROM battle_turns t
-  JOIN questions q ON q.id = t.question_id GROUP BY q.id HAVING count(*) >= 2
-  ORDER BY 3 LIMIT 5</div></div></div></div>`
-        : `<div class="box"><h3>학생 진행 <small>stage_progress · pets (1~5장, 모두 35 스테이지)</small></h3><table class="t"><tr><th>닉네임</th><th>아이디</th><th>클리어 스테이지</th><th>펫</th><th>셀</th></tr>
-          ${s.students.map((x: any) => `<tr><td>${esc(x.nickname)}</td><td>${esc(x.username)}</td><td>${x.stages} / 35</td><td>${x.pets}</td><td>${x.cells}</td></tr>`).join('')}</table></div>`
+            <div class="sql">${esc(s.sql.hardest)}</div></div></div></div>`
+        : `<div class="box"><h3>학생 진행 <small>뷰 v_student_progress (1~5장, 모두 35 스테이지)</small></h3><table class="t"><tr><th>닉네임</th><th>아이디</th><th>클리어 스테이지</th><th>펫</th><th>셀</th></tr>
+          ${s.students.map((x: any) => `<tr><td>${esc(x.nickname)}</td><td>${esc(x.username)}</td><td>${x.stages} / 35</td><td>${x.pets}</td><td>${x.cells}</td></tr>`).join('')}</table>
+          <div class="sql">${esc(s.sql.students)}</div></div>`
     } else if (tab === 'questions') {
       const rows = await api.admin.questions(filters)
       const pages = Math.max(1, Math.ceil(rows.length / Q_PER_PAGE))

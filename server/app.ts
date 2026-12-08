@@ -422,6 +422,21 @@ a.post('/reports/:id/resolve', async (req, res) => {
   await pool.query('UPDATE question_reports SET resolved=true WHERE id=$1', [num(req.params.id)])
   res.json({ ok: true })
 })
+/** The three dashboard lists read the views from db/migrations/006_views.sql. */
+const STATS_SQL = {
+  byCat: `SELECT name_ko, approved_questions AS approved, accuracy
+FROM v_category_accuracy
+ORDER BY category_id`,
+  hardest: `SELECT question_id AS id, prompt, answered, accuracy
+FROM v_question_accuracy
+WHERE answered >= 2
+ORDER BY accuracy, answered DESC
+LIMIT 5`,
+  students: `SELECT nickname, username, cells, stages_cleared AS stages, pets
+FROM v_student_progress
+ORDER BY stages_cleared DESC, student_id
+LIMIT 20`,
+}
 /** Dashboard numbers for the admin page, each one a plain SQL query (good for the DB presentation). */
 a.get('/stats', async (_req, res) => {
   const [totals, byCat, hardest, students] = await Promise.all([
@@ -430,12 +445,12 @@ a.get('/stats', async (_req, res) => {
       (SELECT count(*) FROM question_reports WHERE NOT resolved)::int reports, (SELECT count(*) FROM battles)::int battles,
       (SELECT count(*) FROM battle_turns)::int answers, (SELECT count(*) FROM pets)::int pets,
       (SELECT count(*) FROM eggs WHERE hatched_at IS NOT NULL AND NOT became_snack)::int hatched`),
-    // the three lists below read the views from db/migrations/006_views.sql
-    q(pool, `SELECT name_ko, approved_questions AS approved, accuracy FROM v_category_accuracy ORDER BY category_id`),
-    q(pool, `SELECT question_id AS id, prompt, answered, accuracy FROM v_question_accuracy WHERE answered >= 2 ORDER BY accuracy, answered DESC LIMIT 5`),
-    q(pool, `SELECT nickname, username, cells, stages_cleared AS stages, pets FROM v_student_progress ORDER BY stages_cleared DESC, student_id LIMIT 20`),
+    q(pool, STATS_SQL.byCat),
+    q(pool, STATS_SQL.hardest),
+    q(pool, STATS_SQL.students),
   ])
-  res.json({ totals, byCat, hardest, students })
+  // the page prints the SQL it was given, so the text shown under each table is always the query that ran
+  res.json({ totals, byCat, hardest, students, sql: STATS_SQL })
 })
 a.get('/sql', (_req, res) => { res.json(LAB.map(({ id, title, why, sql }) => ({ id, title, why, sql }))) })
 a.get('/sql/:id', async (req, res) => { res.json((await runLab(String(req.params.id))) ?? fail(404, 'no query')) })
