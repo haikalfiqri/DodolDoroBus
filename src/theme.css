@@ -189,7 +189,7 @@ img.pet { image-rendering: auto; }
 .ic { width: 1.1em; height: 1.1em; vertical-align: -.2em; color: var(--blue2); flex: none; }
 .ic.col { color: inherit; }
 .qp-big { white-space: nowrap; }
-.bottom .ch > b + .ic { width: 1.7em; height: 1.7em; vertical-align: middle; } /* number-puzzle answers are a picture only */
+.bottom .ch > b + .ic, .bottom .ch > b + span > .ic:only-child { width: 2.2em; height: 2.2em; vertical-align: middle; } /* number-puzzle answers are a picture only */
 .qp-big .ic:not(.col), .qp-who .ic { width: .86em; height: .86em; padding: .14em; box-sizing: content-box; background: #e8f1ff; border-radius: 26%; vertical-align: -.16em; }
 .qp-cap { font: 700 14px var(--font); color: var(--ink2); }
 .qp-arrow { font: 800 28px var(--font); color: var(--blue2); }
@@ -394,6 +394,7 @@ table.t td { padding: 8px 10px; border-bottom: 1px solid #eef3fa; }
   box-shadow: inset 0 0 0 3px var(--k), inset 0 4px 0 3px #ffffff59, inset 0 -5px 0 3px #0000002e; transition: transform .12s, filter .12s; }
 .bottom .ch.c2 { --c: var(--a2); --on: var(--o2); } .bottom .ch.c3 { --c: var(--a3); --on: var(--o3); } .bottom .ch.c4 { --c: var(--a4); --on: var(--o4); }
 .bottom .ch > span:last-child { flex: 1; }
+.bottom .ch .ic:not(.col) { color: var(--on); } /* line icons take the button's text colour, so they show on every answer colour */
 .bottom .ch b { flex: none; min-width: 32px; height: 32px; display: grid; place-items: center; background: var(--k); color: var(--c); border-radius: 0; font: 20px var(--font-b); }
 .bottom .ch:hover:not(:disabled) { background: var(--c); filter: brightness(1.08); transform: translateY(-2px); }
 .bottom .ch:focus-visible { outline: 3px solid #fff; outline-offset: -8px; }
