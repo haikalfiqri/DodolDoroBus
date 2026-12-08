@@ -118,7 +118,7 @@ export interface DialogueLine {
  * and the answer is given as positions in these shown lists.
  */
 export type QuestionPayload =
-  | { kind: 'choice4'; choices: string[]; icons?: string[]; scene?: string }
+  | { kind: 'choice4'; choices: string[]; scene?: string }
   | { kind: 'ox'; scene?: string }
   | { kind: 'order'; items: string[]; scene?: string }
   | { kind: 'command_order'; items: string[]; grid?: QuestionGrid; scene?: string }

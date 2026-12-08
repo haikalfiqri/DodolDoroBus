@@ -7,7 +7,7 @@ import { getMe, go } from '../main'
 import skillsJson from '../../content/skills.json'
 import { sfx } from '../ui/sound'
 import { paintScene } from '../ui/stageBg'
-import { gridHTML, runGrid, sceneHTML } from '../ui/qpic'
+import { gridHTML, ic, runGrid, sceneHTML } from '../ui/qpic'
 
 /**
  * Battle: startBattle -> [ useSkill -> answer (pet question) -> answer (anomaly dodge) ] x rounds -> finish.
@@ -113,18 +113,17 @@ export async function battleScreen(body: HTMLElement, params: Record<string, str
     // picture on the left (question makeover): emoji scene, command-block map, or the number sequence
     let pic = ''
     if (p.kind === 'command_order' && p.grid) pic = gridHTML(p.grid)
-    else if (p.kind === 'puzzle') pic = `<div class="puzseq">${p.seq.map((x) => `<span class="${x === '?' ? 'q' : ''}">${esc(x)}</span>`).join('')}</div>
+    else if (p.kind === 'puzzle') pic = `<div class="puzseq">${p.seq.map((x) => `<span class="${x === '?' ? 'q' : ''}">${ic(String(x))}</span>`).join('')}</div>
       ${p.hint ? (puzHint ? `<div class="qp-hint">💡 ${esc(p.hint)}</div>` : '<button class="btn out sm" data-act="puzHint">💡 힌트 보기</button>') : ''}`
     else if (p.kind !== 'pixel_art' && p.scene) pic = sceneHTML(p.scene)
     switch (p.kind) {
-      case 'choice4': {
-        const ic = p.icons
-        inner = `<div class="choices ${ic ? 'ich' : ''} ${p.choices.some((c) => [...c].length > 12) ? 'long' : ''}">${p.choices.map((c, i) => `<button class="ch c${(i % 4) + 1} ${gone.includes(i) ? 'gone' : ''}" data-act="ans" data-v="${i}"><b>${i + 1}</b>${ic?.[i] ? `<span class="ic ${[...ic[i]].length > 2 ? 'many' : ''}">${esc(ic[i])}</span>` : ''}<span>${esc(c)}</span></button>`).join('')}</div>`; break
-      }
+      case 'choice4':
+        // answers are plain text (no icons); bigger text when the question has a picture
+        inner = `<div class="choices ${pic ? 'big' : ''} ${p.choices.some((c) => [...c].length > 12) ? 'long' : ''}">${p.choices.map((c, i) => `<button class="ch c${(i % 4) + 1} ${gone.includes(i) ? 'gone' : ''}" data-act="ans" data-v="${i}"><b>${i + 1}</b><span>${esc(c)}</span></button>`).join('')}</div>`; break
       case 'ox':
         inner = `<div class="choices"><button class="ch ox o" data-act="ox" data-v="O">O</button><button class="ch ox x" data-act="ox" data-v="X">X</button></div>`; break
       case 'puzzle':
-        inner = `<div class="choices">${p.choices.map((c, i) => `<button class="ch c${(i % 4) + 1} ${gone.includes(i) ? 'gone' : ''}" data-act="ans" data-v="${i}"><b>${i + 1}</b><span>${esc(c)}</span></button>`).join('')}</div>`; break
+        inner = `<div class="choices">${p.choices.map((c, i) => `<button class="ch c${(i % 4) + 1} ${gone.includes(i) ? 'gone' : ''}" data-act="ans" data-v="${i}"><b>${i + 1}</b><span>${ic(String(c))}</span></button>`).join('')}</div>`; break
       case 'keyword':
         if (p.tiles && p.len) {
           // tap letters into the boxes; tap a filled box to take the letter back
@@ -138,10 +137,10 @@ export async function battleScreen(body: HTMLElement, params: Record<string, str
       case 'order': case 'command_order': {
         const cmd = p.kind === 'command_order'
         // answer slots read left to right as one sequence (1 → 2 → 3 …); the blocks to pick sit in a grid below
-        inner = `<div class="small mute order-hint">${cmd ? '🤖 명령 블록을 실행할 순서대로 눌러요' : '순서대로 눌러서 칸을 채워요'} · 채운 칸을 누르면 빠져요</div>
-          <div class="slots flow">${p.items.map((_, k) => { const x = picks[k]; return `${k ? '<i class="arrow">→</i>' : ''}<button class="slot ${x !== undefined ? 'on' : ''} ${cmd ? 'cmd' : ''}" data-act="unpick" data-k="${k}"><b>${k + 1}</b>${x !== undefined ? esc(p.items[x]) : '<span class="mute">?</span>'}</button>` }).join('')}</div>
+        inner = `<div class="small mute order-hint">${cmd ? ic('🤖') + ' 명령 블록을 실행할 순서대로 눌러요' : '순서대로 눌러서 칸을 채워요'} · 채운 칸을 누르면 빠져요</div>
+          <div class="slots flow">${p.items.map((_, k) => { const x = picks[k]; return `${k ? '<i class="arrow">→</i>' : ''}<button class="slot ${x !== undefined ? 'on' : ''} ${cmd ? 'cmd' : ''}" data-act="unpick" data-k="${k}"><b>${k + 1}</b>${x !== undefined ? ic(p.items[x]) : '<span class="mute">?</span>'}</button>` }).join('')}</div>
           <div class="ordwrap">
-            <div class="choices">${p.items.map((t, i) => picks.includes(i) ? '' : `<button class="ch c${(i % 4) + 1}" data-act="pick" data-v="${i}">${cmd ? '▶ ' : ''}${esc(t)}</button>`).join('')}</div>
+            <div class="choices">${p.items.map((t, i) => picks.includes(i) ? '' : `<button class="ch c${(i % 4) + 1}" data-act="pick" data-v="${i}">${cmd ? '▶ ' : ''}${ic(t)}</button>`).join('')}</div>
             <div class="ord-btns"><button class="btn out sm" data-act="reset">↺ 다시</button><button class="btn" data-act="send" ${picks.length < p.items.length ? 'disabled' : ''}>확인 ▶</button></div>
           </div>`; break
       }
@@ -186,7 +185,7 @@ export async function battleScreen(body: HTMLElement, params: Record<string, str
           <div class="fb-note">${esc(r.effect.noteKo)}</div>
           ${r.correct ? '' : '<div class="fb-cheer">틀려도 괜찮아요! 해설을 읽고 다음에 맞혀 봐요.</div>'}</div>
         <div class="qx-plaque px"><div class="px fb-explain"><p>${esc(r.explanation)}</p>
-          <p class="fb-ans"><span class="qt atk">정답</span> ${esc(answerText(q, r.correctAnswer))}</p></div></div>
+          <p class="fb-ans"><span class="qt atk">정답</span> ${ic(answerText(q, r.correctAnswer))}</p></div></div>
         <div class="fb-next"><button class="btn big ${over ? 'gold' : ''}" data-act="next" id="nextBtn">${over ? '결과 보기 ▶' : r.nextQuestion ? '⚠ 상대 차례 ▶' : '다음 라운드 ▶'}</button></div>
       </div>${QX_PROPS}`
     setTimeout(() => body.querySelector<HTMLButtonElement>('#nextBtn')?.focus(), 50)
