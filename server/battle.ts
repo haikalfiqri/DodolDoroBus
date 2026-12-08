@@ -75,7 +75,7 @@ function questionFor(c: Awaited<ReturnType<typeof content>>, b: BattleRow, row: 
   const scene: { scene?: string } = typeof P.scene === 'string' ? { scene: P.scene } : {}
   let payload: T.QuestionPayload
   switch (row.mission_type_id) {
-    case 'choice4': payload = { kind: 'choice4', choices: o.map((i) => P.choices[i]), ...(Array.isArray(P.icons) ? { icons: o.map((i) => P.icons[i] ?? '') } : {}), ...scene }; break
+    case 'choice4': payload = { kind: 'choice4', choices: o.map((i) => P.choices[i]), ...scene }; break
     case 'ox': payload = { kind: 'ox', ...scene }; break
     case 'order': payload = { kind: 'order', items: o.map((i) => P.items[i]), ...scene }; break
     case 'command_order': payload = { kind: 'command_order', items: o.map((i) => P.items[i]), ...(P.grid ? { grid: P.grid } : {}), ...scene }; break
