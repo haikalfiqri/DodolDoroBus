@@ -2,6 +2,7 @@
  * Pixel sprites drawn in code (SVG rects), same method as the midterm prototype.
  * Pets are Wam's original vector art in public/art/svg (pixel versions stay in public/art/px, unused).
  */
+import { tr } from '../i18n'
 import type { PetForm, Rarity } from '../types'
 
 export function spr(grid: string[], pal: Record<string, string>, cls = ''): string {
@@ -36,7 +37,7 @@ const CHARS: Record<string, [string[], Record<string, string>]> = {
   void: [CODEX, { D: '#3b0764', W: '#ede9fe', B: '#a855f7', A: '#22d3ee', M: '#c4b5fd' }],
   sys: [CODEX, { D: '#334155', W: '#f1f5f9', B: '#64748b', A: '#94a3b8', M: '#cbd5e1' }],
 }
-export const CHAR_NAME: Record<string, string> = { codex: '코덱스', naty: '네이티', rico: '리코', zero: '제로', xylo: '자일로', void: '보이드', sys: '시스템' }
+export const CHAR_NAME: Record<string, string> = { codex: tr('코덱스', 'Codex'), naty: tr('네이티', 'Naty'), rico: tr('리코', 'Rico'), zero: tr('제로', 'Zero'), xylo: tr('자일로', 'Xylo'), void: tr('보이드', 'Void'), sys: tr('시스템', 'System') }
 export const charSprite = (id: string) => { const [g, p] = CHARS[id] ?? CHARS.sys; return spr(g, p) }
 
 /* ---------- eggs ---------- */
@@ -49,7 +50,7 @@ const EGG_PAL: Record<Rarity, Record<string, string>> = {
   mythic: { O: '#2a0a40', B: '#9c27b0', S: '#26c6da', H: '#e1bee7', D: '#6a1b9a' },
 }
 export const eggSprite = (r: Rarity, cls = '') => spr(r === 'common' ? ['......LL......', '.....L..L.....', ...EGG.slice(1)] : EGG, { ...EGG_PAL[r], L: '#4caf50' }, cls)
-export const RARITY_KO: Record<Rarity, string> = { common: '커먼', uncommon: '언커먼', rare: '레어', epic: '에픽', mythic: '신화' }
+export const RARITY_KO: Record<Rarity, string> = { common: tr('커먼', 'Common'), uncommon: tr('언커먼', 'Uncommon'), rare: tr('레어', 'Rare'), epic: tr('에픽', 'Epic'), mythic: tr('신화', 'Mythic') }
 export const RARITY_COL: Record<Rarity, string> = { common: '#7BC67E', uncommon: '#4FC3F7', rare: '#3D5AFE', epic: '#FFB300', mythic: '#9C27B0' }
 
 /* ---------- anomalies (red is only ever used for anomalies) ---------- */
@@ -82,8 +83,8 @@ const petSrc = (speciesId: string, form: PetForm) => `/art/svg/pet_${speciesId}_
 export const petImg = (speciesId: string, form: PetForm, cls = '') =>
   `<img class="pet ${cls}" src="${petSrc(speciesId, form)}" alt="" draggable="false">`
 export const MOOD_COL: Record<string, string> = { calm: '#7DD3FC', curious: '#86EFAC', tense: '#FDE047', sad: '#C4B5FD', harmony: '#FFFFFF' }
-export const MOOD_KO: Record<string, string> = { calm: '편안해요', curious: '궁금해요', tense: '긴장했어요', sad: '시무룩해요', harmony: '조화로워요' }
-export const FORM_KO: Record<PetForm, string> = { baby: '아기', junior: '꼬마', adult: '어른', shining: '빛나는' }
-export const CAT_KO: Record<string, string> = { digital: '디지털', ai: 'AI', making: '메이킹', computing: '컴퓨팅' }
+export const MOOD_KO: Record<string, string> = { calm: tr('편안해요', 'Calm'), curious: tr('궁금해요', 'Curious'), tense: tr('긴장했어요', 'Tense'), sad: tr('시무룩해요', 'Sad'), harmony: tr('조화로워요', 'Harmony') }
+export const FORM_KO: Record<PetForm, string> = { baby: tr('아기', 'Baby'), junior: tr('꼬마', 'Junior'), adult: tr('어른', 'Adult'), shining: tr('빛나는', 'Shining') }
+export const CAT_KO: Record<string, string> = { digital: tr('디지털', 'Digital'), ai: 'AI', making: tr('메이킹', 'Making'), computing: tr('컴퓨팅', 'Computing') }
 export const CAT_ICON: Record<string, string> = { digital: '💾', ai: '🧠', making: '🔧', computing: '💻' }
-export const TYPE_KO: Record<string, string> = { choice4: '4지선다', ox: 'O/X', order: '순서', keyword: '키워드', command_order: '명령 블록', pixel_art: '픽셀 아트', puzzle: '패턴 퍼즐' }
+export const TYPE_KO: Record<string, string> = { choice4: tr('4지선다', 'Multiple choice'), ox: 'O/X', order: tr('순서', 'Order'), keyword: tr('키워드', 'Keyword'), command_order: tr('명령 블록', 'Command blocks'), pixel_art: tr('픽셀 아트', 'Pixel art'), puzzle: tr('패턴 퍼즐', 'Pattern puzzle') }
