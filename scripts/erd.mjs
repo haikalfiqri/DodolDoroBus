@@ -19,8 +19,8 @@ const short = (t) => ({ 'character varying': 'text', 'timestamp with time zone':
 let out = 'erDiagram\n'
 // CORE=1: only the tables of the main game loop, with keys + the columns the transactions use
 const CORE = process.env.CORE === '1'
-const CORE_T = ['students', 'pets', 'pet_species', 'rarities', 'eggs', 'story_stages', 'stage_progress', 'battles', 'battle_turns', 'questions', 'reward_mail', 'cell_ledger', 'heart_ledger', 'student_daily_limits']
-const CORE_C = new Set(['cells', 'hearts', 'level', 'xp', 'is_partner', 'warmth', 'nest_slot', 'hatched_at', 'best_stars', 'phase', 'energy', 'gauge', 'combo', 'is_correct', 'status', 'mission_type_id', 'answer', 'amount', 'claimed_at', 'delta', 'balance', 'rewarded_battles', 'cells_earned', 'hatch_correct_needed', 'egg_slot', 'gauge'])
+const CORE_T = ['students', 'pets', 'pet_species', 'rarities', 'eggs', 'story_stages', 'stage_progress', 'battles', 'battle_turns', 'questions', 'reward_mail', 'cell_ledger', 'heart_ledger', 'clover_ledger', 'student_daily_limits']
+const CORE_C = new Set(['cells', 'hearts', 'clover', 'level', 'xp', 'is_partner', 'warmth', 'nest_slot', 'hatched_at', 'best_stars', 'phase', 'energy', 'gauge', 'combo', 'is_correct', 'status', 'mission_type_id', 'answer', 'amount', 'claimed_at', 'delta', 'balance', 'rewarded_battles', 'cells_earned', 'hatch_correct_needed', 'egg_slot', 'gauge'])
 const tables = [...new Set(cols.map((r) => r.t))].filter((t) => !CORE || CORE_T.includes(t))
 for (const t of tables) {
   out += `  ${t} {\n`

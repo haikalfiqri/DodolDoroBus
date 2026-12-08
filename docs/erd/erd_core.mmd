@@ -28,6 +28,12 @@ erDiagram
     integer delta
     integer balance
   }
+  clover_ledger {
+    bigint id PK
+    integer student_id FK
+    integer delta
+    integer balance
+  }
   eggs {
     integer id PK
     integer student_id FK
@@ -96,6 +102,7 @@ erDiagram
     integer id PK
     integer cells
     integer hearts
+    integer clover
   }
   rarities ||--o{ pet_species : "rarity_id"
   students ||--o{ pets : "student_id"
@@ -117,3 +124,4 @@ erDiagram
   battles ||--o{ stage_progress : "best_battle_id"
   students ||--o{ battles : "ghost_of"
   students ||--o{ heart_ledger : "student_id"
+  students ||--o{ clover_ledger : "student_id"

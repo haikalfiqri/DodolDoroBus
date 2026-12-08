@@ -54,6 +54,15 @@ erDiagram
     text slot PK
     text rarity_id FK
   }
+  clover_ledger {
+    bigint id PK
+    integer student_id FK
+    integer delta
+    text reason
+    text ref
+    integer balance
+    timestamptz created_at
+  }
   egg_drop_rates {
     integer chapter_id PK,FK
     text slot PK
@@ -73,6 +82,34 @@ erDiagram
     boolean became_snack
     timestamptz created_at
   }
+  farm_food {
+    integer student_id PK,FK
+    text crop_id PK
+    integer qty
+  }
+  farm_pets {
+    integer pet_id PK,FK
+    integer student_id FK
+    timestamptz since
+  }
+  farm_plots {
+    integer student_id PK,FK
+    integer idx PK
+    text crop_id
+    integer days_grown
+    date last_watered_on
+    timestamptz planted_at
+  }
+  farms {
+    integer student_id PK,FK
+    integer pasture_slots
+    integer plots
+    integer basket_cap
+    numeric banked
+    timestamptz banked_at
+    date rain_on
+    timestamptz created_at
+  }
   friendships {
     integer student_id PK,FK
     integer friend_id PK,FK
@@ -90,6 +127,11 @@ erDiagram
     text ref
     integer balance
     timestamptz created_at
+  }
+  keyword_translations {
+    text prompt_ko PK
+    jsonb answers
+    jsonb tiles
   }
   mission_types {
     text id PK
@@ -253,6 +295,12 @@ erDiagram
     timestamptz created_at
     text friend_code
     integer hearts
+    integer clover
+  }
+  translations {
+    text lang PK
+    text source PK
+    text target
   }
   trial_runs {
     uuid id PK
@@ -318,3 +366,9 @@ erDiagram
   battles ||--o{ stage_progress : "best_battle_id"
   students ||--o{ battles : "ghost_of"
   students ||--o{ heart_ledger : "student_id"
+  students ||--o{ clover_ledger : "student_id"
+  students ||--o{ farms : "student_id"
+  pets ||--o{ farm_pets : "pet_id"
+  farms ||--o{ farm_pets : "student_id"
+  farms ||--o{ farm_plots : "student_id"
+  students ||--o{ farm_food : "student_id"
