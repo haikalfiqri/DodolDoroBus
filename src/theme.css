@@ -98,6 +98,10 @@ input.inp:focus, select.inp:focus, textarea.inp:focus { outline: 3px solid #bcd4
 .rw { border-bottom: 1px dashed #e7eef8; }
 .chip { border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 99px; }
 .empty { color: var(--mute); }
+.empty.locked-area { padding: 64px 24px; color: var(--ink, #14213d); }
+.empty.locked-area .lock-ic { font-size: 48px; margin-bottom: 8px; }
+.empty.locked-area p { margin: 6px 0; }
+.empty.locked-area .btn { margin-top: 14px; }
 
 /* ---------- toast / modal ---------- */
 .toast { background: #14213df2; border: 0; border-radius: 12px; box-shadow: 0 8px 24px #0004; font-weight: 700; }

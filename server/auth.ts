@@ -65,8 +65,12 @@ export function setSession(res: Response, s: Session | null): string | null {
 declare module 'express-serve-static-core' {
   interface Request { session?: Session }
 }
+/** The signed-in session for this request, or null (never throws). */
+export function sessionOf(req: Request): Session | null {
+  return readToken(tokenFrom(req))
+}
 export function needLogin(req: Request, _res: Response, next: NextFunction): void {
-  const s = readToken(tokenFrom(req))
+  const s = sessionOf(req)
   if (!s) fail(401, 'login required')
   req.session = s
   next()

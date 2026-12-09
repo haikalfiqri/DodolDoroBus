@@ -17,7 +17,7 @@ import { farmScreen } from './screens/farm'
 import { mailScreen, shopScreen, reportScreen } from './screens/economy'
 import { adminScreen } from './screens/admin'
 import { battleRoomScreen } from './screens/battleroom'
-import { gameTabs, questPopup, type Tab } from './ui/gamePanels'
+import { gameTabs, lockReason, questPopup, type Tab } from './ui/gamePanels'
 
 /** A screen draws into `body` (the area under the top bar). */
 export type Screen = (body: HTMLElement, params: Record<string, string>) => Promise<void> | void
@@ -149,6 +149,9 @@ export async function go(name: string, params: Record<string, string> = {}): Pro
     if (name !== 'login') await refreshMe()
     else drawBar()
     body.innerHTML = ''
+    // a locked area opened from the address bar or a saved link: explain how to open it instead of showing an error
+    const why = me?.role === 'STUDENT' ? lockReason(me, name) : null
+    if (why) { lockedScreen(why); return }
     await s.fn(body, params)
   } catch (e) {
     if (e instanceof ApiError && e.status === 401) { me = null; current = 'login'; drawBar(); body.className = 'body flush'; body.innerHTML = ''; await loginScreen(body); return }
@@ -157,9 +160,17 @@ export async function go(name: string, params: Record<string, string> = {}): Pro
   }
 }
 
+function lockedScreen(why: string): void {
+  body.innerHTML = `<div class="empty locked-area"><div class="lock-ic">🔒</div><p><b>${tr('아직 열리지 않았어요', 'Not unlocked yet')}</b></p>
+    <p>${esc(why)}</p><button class="btn" data-act="toMap">🗺 ${tr('지도로 가기', 'Go to the map')}</button></div>`
+  body.onclick = (e) => { if ((e.target as HTMLElement).closest('[data-act="toMap"]')) go('map') }
+}
+
 /** Decide the first screen: login, onboarding, admin or hub. */
 export async function start(): Promise<void> {
   try {
+    // ask first, so a signed-out visitor doesn't get a 401 error in the browser console
+    if (!(await api.session()).loggedIn) return go('login')
     me = await api.me()
   } catch {
     return go('login')

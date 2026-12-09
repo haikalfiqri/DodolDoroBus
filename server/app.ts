@@ -4,7 +4,7 @@
  */
 import express, { type Request, type Response, type NextFunction } from 'express'
 import { pool, q, one, tx, kstDay, fail, HttpError } from './db.js'
-import { needLogin, needAdmin, setSession, checkPassword, hashPassword } from './auth.js'
+import { needLogin, needAdmin, setSession, sessionOf, checkPassword, hashPassword } from './auth.js'
 import {
   content, resetContent, student, limits, petsOf, petList, toPet, clearedSet, addXp, placeEgg, giveEgg, toEgg, changeCells, changeHearts, HEARTS, pick, formOf, speciesOf, stageLocked,
   type EggRow, type PetRow,
@@ -63,6 +63,8 @@ r.post('/auth/register', async (req, res) => {
   res.json({ ok: true, role: s.role, token })
 })
 r.post('/auth/logout', (_req, res) => { setSession(res, null); res.json({ ok: true }) })
+// lets the page ask "am I signed in?" before login without an error: always 200 (/me answers 401 when signed out)
+r.get('/auth/session', (req, res) => { const s = sessionOf(req); res.json({ loggedIn: !!s, role: s?.role ?? null }) })
 
 r.use(needLogin)
 
