@@ -46,6 +46,7 @@ export const api = {
   register: (username: string, password: string, nickname: string) => http<{ role: string }>('POST', '/auth/register', { username, password, nickname }),
   logout: () => http('POST', '/auth/logout'),
 
+  session: () => http<{ loggedIn: boolean; role: string | null }>('GET', '/auth/session'),
   me: () => http<T.Me>('GET', '/me'),
   onboarding: (petName: string) => http<T.OnboardingRes>('POST', '/onboarding', { petName }),
   chapters: () => http<T.Chapter[]>('GET', '/chapters'),
