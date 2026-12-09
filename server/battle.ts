@@ -211,7 +211,7 @@ export async function answer(studentId: number, battleId: string, questionId: st
         const lion = b.passive.firstSkill && pc === 'first_skill_plus_30'
         const dmg = Math.round(sk.power * b.combo * (lion ? 1.3 : 1))
         b.gauge -= dmg
-        effect = { kind: 'DAMAGE', amount: dmg, noteKo: `${sk.nameKo}! 게이지 -${dmg}${lion ? ' (왕의 포효 +30%)' : ''}` }
+        effect = { kind: 'DAMAGE', amount: dmg, noteKo: `${sk.nameKo}! 게이지 -${dmg}${lion ? ' (왕의 포효 +30%)' : ''}`, skill: sk.nameKo, passives: lion ? ['roar'] : [] }
       } else effect = { kind: 'MISS', amount: 0, noteKo: '빗나갔어요. 게이지는 그대로예요' }
       b.combo = b.combo_base
       b.passive.firstSkill = false
@@ -226,16 +226,18 @@ export async function answer(studentId: number, battleId: string, questionId: st
     } else {
       if (correct || b.passive.dodgeSave) {
         let note = ''
-        if (!correct) { b.passive.dodgeSave = false; note = '⚖ 해치의 정의의 판정! ' }
+        const passives: T.PassiveNote[] = []
+        if (!correct) { b.passive.dodgeSave = false; note = '⚖ 해치의 정의의 판정! '; passives.push('judgment') }
         const step = (pc === 'dodge_combo_0_3' ? 0.3 : 0.2) * (pc === 'combo_double' ? 2 : 1)
         b.combo = Math.min(2, Math.round((b.combo + step) * 10) / 10)
-        effect = { kind: 'DODGE', amount: b.combo, noteKo: `${note}회피 성공! 콤보 ×${b.combo.toFixed(1)}` }
+        effect = { kind: 'DODGE', amount: b.combo, noteKo: `${note}회피 성공! 콤보 ×${b.combo.toFixed(1)}`, passives }
       } else {
         let dmg = st.is_boss ? 20 : 15, note = ''
-        if (b.passive.missHalf) { dmg = Math.round(dmg / 2); b.passive.missHalf = false; note = '🐼 느긋함: 절반만! ' }
+        const passives: T.PassiveNote[] = []
+        if (b.passive.missHalf) { dmg = Math.round(dmg / 2); b.passive.missHalf = false; note = '🐼 느긋함: 절반만! '; passives.push('easygoing') }
         b.energy -= dmg
-        if (b.energy <= 0 && b.passive.revive) { b.passive.revive = false; b.energy = 30; note += '🔥 봉황 부활! ' }
-        effect = { kind: 'HIT', amount: dmg, noteKo: `${note}에너지 -${dmg}` }
+        if (b.energy <= 0 && b.passive.revive) { b.passive.revive = false; b.energy = 30; note += '🔥 봉황 부활! '; passives.push('revive') }
+        effect = { kind: 'HIT', amount: dmg, noteKo: `${note}에너지 -${dmg}`, passives }
       }
       if (b.energy <= 0 || b.round >= st.max_rounds) b.phase = 'LOST'
       else { b.round++; b.phase = 'PICK_SKILL' }

@@ -202,7 +202,11 @@ export interface AnswerEffect {
   kind: 'DAMAGE' | 'MISS' | 'DODGE' | 'HIT'
   amount: number // gauge damage, combo after dodge, or energy lost
   noteKo: string // e.g. "코드 웨이브! 게이지 -24", "🐼 느긋함: 절반만!"
+  skill?: string // DAMAGE: the skill's name (the server translates it like other names)
+  passives?: PassiveNote[] // pet powers that changed this turn, so the client can word the note in either language
 }
+
+export type PassiveNote = 'roar' | 'judgment' | 'easygoing' | 'revive'
 
 export interface AnswerRes {
   correct: boolean
