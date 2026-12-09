@@ -126,6 +126,32 @@ ok((await call('GET', '/me')).hearts === fed.hearts, 'balance unchanged after th
 const added = (await db.query("INSERT INTO heart_ledger (student_id, delta, reason) VALUES ($1, 2, 'ADMIN') RETURNING balance", [sid])).rows[0].balance
 ok(added === fed.hearts + 2 && (await call('GET', '/me')).hearts === added, 'trigger: a ledger row updates the balance and returns it')
 
+console.log('▶ farm + clover (클로버): same trigger design as hearts, no double-spend')
+const farm0 = await call('GET', '/farm')
+ok(farm0.clover === 20, `opening the farm gives 20 welcome clover (${farm0.clover})`)
+const planted = await call('POST', '/farm/plant', { idx: 0, crop: 'carrot' })
+ok(planted.clover === 15 && planted.plots[0]?.crop === 'carrot', `planting a carrot costs 5 clover (20 → ${planted.clover})`)
+ok((await call('POST', '/farm/plant', { idx: 0, crop: 'beet' }, true)).status === 409, 'planting on a growing plot is refused')
+const watered = await call('POST', '/farm/water', { idx: 0 })
+ok(watered.plots[0].daysGrown === 1, 'watering grows the plot one day')
+ok((await call('POST', '/farm/water', { idx: 0 }, true)).status === 409, 'watering the same plot twice in one day is refused')
+const resting = (await call('GET', '/pets')).find((p) => !p.isPartner)
+const pastured = await call('POST', '/farm/pasture', { petId: resting.id })
+ok(pastured.pets.some((p) => p.petId === resting.id), 'a non-partner pet can rest in the pasture')
+ok((await call('POST', '/farm/pasture', { petId: me.partner.id }, true)).status === 409, 'the partner pet cannot rest (it must battle)')
+// leave exactly 5 clover (one carrot), then plant on two plots at the same time: only one can be paid for
+const now5 = (await db.query("INSERT INTO clover_ledger (student_id, delta, reason) VALUES ($1, 5 - (SELECT clover FROM students WHERE id=$1), 'ADMIN') RETURNING balance", [sid])).rows[0].balance
+const race = await Promise.all([1, 2].map((idx) => call('POST', '/farm/plant', { idx, crop: 'carrot' }, true)))
+const paid = race.filter((x) => x.status === 200).length
+const after = (await call('GET', '/farm'))
+ok(now5 === 5 && paid === 1 && after.clover === 0, `two plants at once with clover for one: ${paid} paid, balance ${after.clover}`)
+const csum = (await db.query('SELECT COALESCE(sum(delta),0)::int s FROM clover_ledger WHERE student_id=$1', [sid])).rows[0].s
+ok(csum === after.clover, `clover_ledger sum (${csum}) == balance (${after.clover})`)
+ok(await refused('UPDATE students SET clover = 999 WHERE id=$1', [sid]), 'trigger: direct UPDATE of students.clover is refused')
+ok(await refused("INSERT INTO clover_ledger (student_id, delta, reason) VALUES ($1, -1, 'ADMIN')", [sid]), 'trigger + CHECK: spending clover you do not have is refused')
+ok(await refused("UPDATE clover_ledger SET delta = 500 WHERE student_id=$1", [sid]), 'trigger: clover ledger rows cannot be edited (append-only)')
+ok((await call('GET', '/farm')).clover === 0, 'clover unchanged after the refused attempts')
+
 console.log('▶ pets, dex, report')
 const pets = await call('GET', '/pets')
 const dex = await call('GET', '/dex')
