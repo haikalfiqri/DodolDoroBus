@@ -12,16 +12,31 @@ import { go, refreshMe } from '../main'
 /** 'quests' is not a page: it opens the quest popup. 'mail' has no tab (the ✉ icon in the header opens it). */
 export type Tab = 'map' | 'farm' | 'room' | 'bag' | 'quests' | 'shop' | 'battleroom' | 'report' | 'mail'
 
+/** Why a game area is still locked for this student, or null if it is open. Used by the tab bar and by go(). */
+export function lockReason(me: Me, tab: string): string | null {
+  switch (tab) {
+    case 'farm': return me.unlocked.farm ? null : tr('1장 4스테이지를 깨면 열려요', 'Clear Chapter 1 Stage 4 to unlock')
+    case 'room': return me.unlocked.myRoom ? null : tr('1스테이지를 깨면 열려요', 'Clear Stage 1 to unlock')
+    case 'shop': return me.unlocked.shop ? null : tr('1스테이지를 깨면 열려요', 'Clear Stage 1 to unlock')
+    case 'battleroom': return me.battleRoomUnlocked ? null : tr('1장 보스를 깨면 열려요', 'Beat the Chapter 1 boss to unlock')
+    default: return null
+  }
+}
+
 /** Dark tab bar with the game areas; locked areas show 🔒 and explain how to open them. */
 export function gameTabs(me: Me, active: Tab, progress = tr('1장 · 0 / 7', 'Ch.1 · 0 / 7')): string {
-  const tabs: [Tab, string, string, boolean, string][] = [
-    ['map', '🗺', tr('지도', 'Map'), false, ''],
-    ['farm', '🌱', tr('농장', 'Farm'), !me.unlocked.farm, tr('1장 4스테이지를 깨면 열려요', 'Clear Chapter 1 Stage 4 to unlock')],
-    ['room', '📖', tr('도감', 'Collection'), !me.unlocked.myRoom, tr('1스테이지를 깨면 열려요', 'Clear Stage 1 to unlock')],
-    ['bag', '🎒', tr('가방', 'Bag'), false, ''],
-    ['shop', '🛍', tr('자일로 상점', 'Xylo\'s Shop'), !me.unlocked.shop, tr('1스테이지를 깨면 열려요', 'Clear Stage 1 to unlock')],
-    ['battleroom', '⚔', tr('배틀룸', 'Battle Room'), !me.battleRoomUnlocked, tr('1장 보스를 깨면 열려요', 'Beat the Chapter 1 boss to unlock')],
-    ['report', '📊', tr('리포트', 'Report'), false, ''],
+  const tab = (id: Tab, icon: string, name: string): [Tab, string, string, boolean, string] => {
+    const why = lockReason(me, id)
+    return [id, icon, name, why !== null, why ?? '']
+  }
+  const tabs = [
+    tab('map', '🗺', tr('지도', 'Map')),
+    tab('farm', '🌱', tr('농장', 'Farm')),
+    tab('room', '📖', tr('도감', 'Collection')),
+    tab('bag', '🎒', tr('가방', 'Bag')),
+    tab('shop', '🛍', tr('자일로 상점', 'Xylo\'s Shop')),
+    tab('battleroom', '⚔', tr('배틀룸', 'Battle Room')),
+    tab('report', '📊', tr('리포트', 'Report')),
   ]
   return `<div class="pv-gbar"><span class="pv-ttl">${tr('코덱스의 시험', 'Codex\'s Trial')}<small>${esc(progress)}</small></span>
     ${tabs.map(([id, ic, ko, lock, why]) => `<button class="pv-gtab ${active === id ? 'on' : ''} ${lock ? 'lock' : ''}" data-act="tab" data-to="${id}" ${lock ? `data-why="${esc(why)}"` : ''}>${lock ? '🔒' : ic} ${ko}</button>`).join('')}</div>`
