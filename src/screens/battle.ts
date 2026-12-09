@@ -1,6 +1,6 @@
 import { tr, lang } from '../i18n'
 import { api } from '../api'
-import type { Answer, AnswerRes, BattleState, Category, FinishRes, Question, StageSummary } from '../types'
+import type { Answer, AnswerEffect, AnswerRes, BattleState, Category, FinishRes, Question, StageSummary } from '../types'
 import { $, $$, esc, modal, closeModal, onAct, sleep, splash, talk, toast, showError } from '../ui/dom'
 import { enemyHit, enemyKO, floatText, petAttack, petDodge, preloadFaces, resultLose, resultWin } from '../ui/battleFx'
 import { anomalySprite, CAT_ICON, CAT_KO, eggSprite, FORM_KO, petImg, RARITY_KO, TYPE_KO } from '../ui/sprites'
@@ -18,6 +18,23 @@ import { gridHTML, ic, runGrid, sceneHTML } from '../ui/qpic'
 const CONE = '<svg viewBox="0 0 10 11" shape-rendering="crispEdges" aria-hidden="true"><rect x="4" y="0" width="2" height="2" fill="#f97316"/><rect x="3" y="2" width="4" height="2" fill="#fff"/><rect x="3" y="4" width="4" height="2" fill="#f97316"/><rect x="2" y="6" width="6" height="2" fill="#fff"/><rect x="2" y="8" width="6" height="1" fill="#f97316"/><rect x="0" y="9" width="10" height="2" fill="#c2410c"/></svg>'
 const LEAF = '<svg viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true"><rect x="5" y="1" width="4" height="2" fill="#4ade80"/><rect x="3" y="3" width="5" height="2" fill="#22c55e"/><rect x="2" y="5" width="4" height="2" fill="#16a34a"/><rect x="1" y="7" width="2" height="2" fill="#15803d"/></svg>'
 const QX_PROPS = `<span class="qx-prop cone l">${CONE}</span><span class="qx-prop leaf l">${LEAF}</span><span class="qx-prop cone r">${CONE}</span><span class="qx-prop leaf r">${LEAF}</span>`
+
+/**
+ * The line under ⭕/❌ after an answer. Korean uses the server's note as it is.
+ * English is built here from the effect, because the note has numbers in it
+ * and the server's dictionary only swaps whole strings.
+ */
+const PASSIVE_EN: Record<string, string> = {
+  judgment: '⚖ Haechi\'s Fair Judgment! ', easygoing: '🐼 Easygoing: only half! ', revive: '🔥 Phoenix revives! ',
+}
+function effectNote(e: AnswerEffect): string {
+  if (lang !== 'en') return e.noteKo
+  const pre = (e.passives ?? []).filter((p) => p !== 'roar').map((p) => PASSIVE_EN[p]).join('')
+  if (e.kind === 'DAMAGE') return `${e.skill ?? 'Attack'}! Gauge -${e.amount}${e.passives?.includes('roar') ? ' (King\'s Roar +30%)' : ''}`
+  if (e.kind === 'MISS') return 'Missed. The gauge stays the same'
+  if (e.kind === 'DODGE') return `${pre}Dodged! Combo ×${e.amount.toFixed(1)}`
+  return `${pre}Energy -${e.amount}`
+}
 
 /** Report reasons: the Korean text is what gets saved, so the admin page stays consistent. */
 const REASONS: Record<string, string> = { '정답이 틀린 것 같아요': 'I think the answer is wrong', '문제가 이상해요': 'The question is strange', '너무 어려워요': 'Too hard', '기타': 'Other' }
@@ -187,7 +204,7 @@ export async function battleScreen(body: HTMLElement, params: Record<string, str
     bottom.innerHTML = `<div class="qx-tab"><span class="qt ${r.correct ? 'ok' : 'no'}">${r.correct ? tr('⭕ 정답', '⭕ Correct') : tr('❌ 오답', '❌ Wrong')}</span><span class="qt">${tr('📘 해설', '📘 Explanation')}</span></div>
       <div class="feedback fb">
         <div class="fb-verdict px ${r.correct ? 'ok' : 'no'}"><div class="fb-big">${r.correct ? tr('⭕ 정답!', '⭕ Correct!') : tr('❌ 아쉬워요', '❌ Not quite')}</div>
-          <div class="fb-note">${esc(r.effect.noteKo)}</div>
+          <div class="fb-note">${esc(effectNote(r.effect))}</div>
           ${r.correct ? '' : `<div class="fb-cheer">${tr('틀려도 괜찮아요! 해설을 읽고 다음에 맞혀 봐요.', 'It\'s okay to be wrong! Read the explanation and get it next time.')}</div>`}</div>
         <div class="qx-plaque px"><div class="px fb-explain"><p>${esc(r.explanation)}</p>
           <p class="fb-ans"><span class="qt atk">${tr('정답', 'Answer')}</span> ${ic(answerText(q, r.correctAnswer))}</p></div></div>
