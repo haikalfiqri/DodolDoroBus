@@ -1,7 +1,7 @@
 # Normalization
 
 How our PostgreSQL schema is normalized, table by table, and the few places we break the rules on purpose.
-All tables are defined in `db/migrations/001_init.sql` to `004_friends_ghost.sql`.
+All tables are defined in the numbered files in `db/migrations/` (`001_init.sql` onwards).
 
 ## The rules in one line each
 
@@ -16,7 +16,7 @@ Why we care: a design that is not normalized gets **update anomalies** (change a
 
 ## How the schema is split
 
-We have 30 tables in 6 groups. Each group is a different kind of data:
+We have 37 tables in 8 groups (plus `schema_migrations`, the log of which migration files have run). Each group is a different kind of data:
 
 | Group | Tables | Changes how often |
 |---|---|---|
@@ -26,6 +26,8 @@ We have 30 tables in 6 groups. Each group is a different kind of data:
 | Battles | `battles`, `battle_turns` | Every answer |
 | Economy | `reward_mail`, `cell_ledger`, `heart_ledger`, `student_items`, `student_daily_limits` | Every reward / correct answer |
 | Weekly trial + quests | `weekly_trials`, `trial_runs`, `student_quests`, `quest_stamps` | Daily / weekly |
+| Pet farm | `farms`, `farm_pets`, `farm_plots`, `farm_food`, `clover_ledger` | Every farm visit |
+| Translations | `translations`, `keyword_translations` | Seeded once (English version of the game) |
 
 ## Normalization in action: 4 examples
 
@@ -65,7 +67,7 @@ foreign key, so a typo like `'compting'` is impossible: the database rejects it.
 | `game_config` | `key` | `key → value` | 3NF (key/value store) |
 | `questions` | `id` | `id → category_id, difficulty, mission_type_id, prompt, payload, answer, status, ...` | 3NF (`payload`/`answer` are jsonb, see exceptions) |
 | `question_reports` | `id` | `id → question_id, student_id, reason, resolved` | 3NF |
-| `students` | `id` (`username`, `friend_code` unique) | `id → username, nickname, password_hash, role, cells, hearts, ...` | 3NF except `cells`, `hearts` and `unlocks` (see exceptions) |
+| `students` | `id` (`username`, `friend_code` unique) | `id → username, nickname, password_hash, role, cells, hearts, clover, ...` | 3NF except `cells`, `hearts`, `clover` and `unlocks` (see exceptions) |
 | `pets` | `id` | `id → student_id, species_id, nickname, level, xp, is_partner, ...` | 3NF |
 | `eggs` | `id` | `id → student_id, rarity_id, source, warmth, nest_slot, hatched_at, ...` | 3NF |
 | `stage_progress` | `(student_id, stage_id)` | `→ best_stars, clears, best_score, best_battle_id` | 3NF |
@@ -81,6 +83,13 @@ foreign key, so a typo like `'compting'` is impossible: the database rejects it.
 | `trial_runs` | `id` | `id → student_id, week_start, idx, correct, score, ...` | 3NF |
 | `student_quests` | `(student_id, day, quest_id)` | `→ target, claimed_at` | 3NF |
 | `quest_stamps` | `(student_id, week_start)` | `→ stamps, egg_given` | 3NF |
+| `clover_ledger` | `id` | `id → student_id, delta, reason, ref, balance` | 3NF except `balance` (see exceptions; kept by a trigger) |
+| `farms` | `student_id` (one farm per student) | `student_id → pasture_slots, plots, basket_cap, banked, banked_at, rain_on` | 3NF except `banked` (see exceptions) |
+| `farm_pets` | `pet_id` (a pet rests in at most one pasture) | `pet_id → student_id, since` | 3NF except `student_id` (see exceptions) |
+| `farm_plots` | `(student_id, idx)` | `→ crop_id, days_grown, last_watered_on, planted_at` | 3NF (`crop_id` has no foreign key, see exceptions) |
+| `farm_food` | `(student_id, crop_id)` | `→ qty` | 3NF (`crop_id` has no foreign key, see exceptions) |
+| `translations` | `(lang, source)` | `→ target` | 3NF (keyed by the Korean text, see exceptions) |
+| `keyword_translations` | `prompt_ko` | `→ answers, tiles` | 3NF (keyed by the Korean text, see exceptions) |
 
 ## Deliberate exceptions (denormalization) and why
 
@@ -92,6 +101,11 @@ A real system sometimes stores a value twice on purpose, for speed or for histor
 | `students.cells` | The balance can be computed as `SUM(cell_ledger.delta)` | Shown on every page; summing the whole history each time would get slower forever | `changeCells()` in `server/game.ts` updates `students.cells` **and** inserts the `cell_ledger` row in one transaction. SQL lab check **"셀 잔액 = 내역 합계?"** proves they match (0 rows = OK) |
 | `cell_ledger.balance` | Running balance after each row | Lets the history screen show "balance after" without a window function | Written from the same `UPDATE ... RETURNING cells` |
 | `students.hearts`, `heart_ledger.balance` | Same idea as cells: the balance can be computed as `SUM(heart_ledger.delta)` | Shown on every page | **Kept by the database itself**: a trigger applies every `heart_ledger` row to `students.hearts`, another trigger refuses direct updates, `CHECK (hearts >= 0)` refuses overspending. See `TRIGGERS.md` |
+| `students.clover`, `clover_ledger.balance` | Same as hearts: the balance can be computed as `SUM(clover_ledger.delta)` | Shown on the farm page | **Kept by the database** with the same 3 triggers as hearts (`019_farm.sql`, see `TRIGGERS.md`) |
+| `farm_pets.student_id` | Could be found through `pet_id → pets.student_id` | The farm page lists "my resting pets"; with the column it is one indexed lookup, and the foreign key to `farms` makes sure the farm exists | Set when the pet joins the pasture; the server only adds the student's own pets |
+| `farms.banked`, `farms.banked_at` | Clover earned so far could be recomputed from each pet's `since` | Pets join and leave at different times, so recomputing would need the whole join/leave history. Instead the running total is "banked" whenever the pasture changes | Updated in the same transaction as the pet joining or leaving, with the farm row locked (`SELECT ... FOR UPDATE`) |
+| `farm_plots.crop_id`, `farm_food.crop_id` | A text id with **no foreign key** | The 5 crops (days to grow, price, XP) are game-balance numbers kept in `FARM` in `server/farm.ts`, next to the rules that use them | The server checks the id before inserting. **Trade-off:** the database itself can't reject an unknown crop. The fully normalized version is a `crops` table seeded like `shop_items`, with foreign keys from both tables |
+| `translations.source`, `keyword_translations.prompt_ko` | Keyed by the Korean **text**, not by the id of the row it translates | One table can translate anything shown in the game (names, dialogue, questions, server messages) without one translation table per content table | The content is seeded and stable. **Trade-off:** if an admin edits a question's Korean text, its English row no longer matches and the game shows the Korean instead (a missing row falls back to Korean, nothing breaks). The stricter design is a key of `(table, row id, lang)` |
 | `battle_turns.category_id` | Could be looked up through `question_id → questions.category_id` | **History snapshot**: if an admin moves a question to another category later, past answers still count for the category they were asked in. Also makes per-category reports one table scan | Written once when the answer is saved, never updated |
 | `battle_turns.student_id`, `battles.student_id` | Could be found through `battle_id → battles → student` / `pet_id → pets → student` | The most common filter is "this student's answers"; with the column it is one indexed lookup instead of a join | Set when the row is created; a battle never changes owner |
 | Array columns: `students.unlocks`, `battles.used`, `battles.ghost_questions`, `weekly_trials.question_ids`, `story_stages.categories`, `story_stages.mission_types` | A list in one cell breaks 1NF | Short lists that are always read and written as a whole, and order matters (e.g. the 8 trial questions in order). A child table would add a join for no benefit | Values are checked by the server code. **Trade-off:** no foreign key inside an array, so the database itself can't reject an unknown category id there. The fully normalized version would be a link table, e.g. `weekly_trial_questions (week_start, pos, question_id)` |
@@ -113,4 +127,6 @@ Normalization stores each fact once; constraints make sure the facts are valid. 
 - **"Is the whole database in 3NF?"** The core design is, yes. The exceptions in the table above are deliberate, each with one source of truth, and we can explain each one.
 - **"Why not compute cells from the ledger every time?"** Speed: it's read on every page. We keep both and prove they match with a query.
 - **"Why is `category_id` in `battle_turns` if it's in `questions`?"** It's a snapshot of the answer at that moment, so history doesn't change when a question is edited.
-- **"What would you change with more time?"** Replace the array columns in `story_stages` with link tables so the database can enforce their foreign keys.
+- **"Why are the translations keyed by the Korean text?"** One small table covers every kind of text in the game. The cost: editing the Korean text breaks the link, and the game falls back to Korean. With more time we would key it by `(table, row id, lang)`.
+- **"Why do crops have no table?"** Their numbers are game balance, kept next to the farm rules in the server. It is the one place without a foreign key; a `crops` table would fix it.
+- **"What would you change with more time?"** Replace the array columns in `story_stages` with link tables, add a `crops` table, and key translations by row id, so the database can enforce all of those with foreign keys.

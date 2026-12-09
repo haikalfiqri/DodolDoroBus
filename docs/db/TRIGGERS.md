@@ -84,6 +84,20 @@ SELECT id, 2, 'ADMIN' FROM students WHERE username = 'student2' RETURNING balanc
 -- balance = old hearts + 2, and students.hearts changed with it
 ```
 
+## Clover (클로버) uses the same design
+
+The pet farm (`db/migrations/019_farm.sql`) added a third currency, 클로버, earned by pets resting in the pasture and spent on seeds
+and farm upgrades. It reuses the hearts design exactly, so there is one pattern to explain, not two:
+
+| Hearts | Clover | What it does |
+|---|---|---|
+| `heart_ledger_apply` | `clover_ledger_apply` | Inserting a ledger row changes the balance and writes it back into the row |
+| `students_hearts_guard` | `students_clover_guard` | A direct `UPDATE` of the balance is refused |
+| `heart_ledger_no_update` | `clover_ledger_no_update` | Ledger rows can't be edited |
+| `CHECK (hearts >= 0)` | `CHECK (clover >= 0)` | No overspending |
+
+So the database now has **6 triggers**: 3 per currency.
+
 ## Trade-offs (be ready to explain)
 
 - **Logic in two places.** Game rules (how many hearts per answer) live in the server; the balance rule lives in the database. We put only the rule that must *never* break in the database.
