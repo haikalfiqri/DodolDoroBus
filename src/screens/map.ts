@@ -107,12 +107,25 @@ export async function mapScreen(body: HTMLElement, params: Record<string, string
     </div>`
 
     const bg = mapBgSwiper(body.querySelector<HTMLElement>('.mp')!)
-    // every stage has its own picture (src/ui/stageBg.ts); hovering a stage swipes to it
-    void bg.show((chNext ?? stages[0])?.id ?? c.bg, true)
+    // every stage has its own picture (src/ui/stageBg.ts); hovering a stage swipes to it.
+    // Direction follows the stage number: lower -> higher slides right-to-left, higher -> lower slides left-to-right.
+    const first = chNext ?? stages[0]
+    void bg.show(first?.id ?? c.bg, true)
     preloadStageBgs(stages.map((s) => s.id))
+    const orderOf = (id: string) => stages.find((s) => s.id === id)?.order ?? 0
+    let lastOrder = first?.order ?? 0
     let peekT = 0
     body.querySelectorAll<HTMLElement>('.mp-node').forEach((el) => {
-      const peek = () => { clearTimeout(peekT); peekT = window.setTimeout(() => void bg.show(el.dataset.id!), 70) }
+      const peek = () => {
+        clearTimeout(peekT)
+        peekT = window.setTimeout(() => {
+          const id = el.dataset.id!, order = orderOf(id)
+          if (order === lastOrder) return
+          const dir: 1 | -1 = order > lastOrder ? 1 : -1
+          lastOrder = order
+          void bg.show(id, false, dir)
+        }, 70)
+      }
       el.addEventListener('mouseenter', peek); el.addEventListener('focus', peek)
     })
   }
