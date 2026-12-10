@@ -75,6 +75,7 @@ export async function battleScreen(body: HTMLElement, params: Record<string, str
   const scene = $('#scene', body), bottom = $('#bottom', body)
   void paintScene(scene, stage.id)
   preloadFaces($('#mePet', body))
+  sfx.music(stage.isBoss ? 'boss' : 'normal')
 
   function panels(): void {
     const s = state
@@ -104,6 +105,7 @@ export async function battleScreen(body: HTMLElement, params: Record<string, str
   function startTimer(sec: number, label: string): void {
     stopTimer()
     deadline = Date.now() + sec * 1000
+    let lastSec = sec + 1
     const t = $('#tmr', body); t.style.visibility = 'visible'; $('#tl', body).textContent = label
     const tick = () => {
       const left = Math.max(0, deadline - Date.now())
@@ -111,7 +113,10 @@ export async function battleScreen(body: HTMLElement, params: Record<string, str
       $('#ts', body).textContent = `${Math.ceil(left / 1000)}${tr('초', 's')}`
       t.classList.toggle('low', left < 5000)
       t.classList.toggle('mid', left >= 5000 && left < sec * 500)   // under half the time: gold, under 5 s: red
-      if (left <= 0) { stopTimer(); void submit(null) }
+      // last 5 seconds: one tick per second, then a time-up beep
+      const sl = Math.ceil(left / 1000)
+      if (sl !== lastSec) { lastSec = sl; if (sl >= 1 && sl <= 5 && left > 0) sfx.count(sl) }
+      if (left <= 0) { sfx.timeUp(); stopTimer(); void submit(null) }
     }
     tick(); timer = setInterval(tick, 250)
   }
@@ -219,6 +224,7 @@ export async function battleScreen(body: HTMLElement, params: Record<string, str
   async function turnStart(): Promise<void> {
     panels()
     if (state.phase === 'PICK_SKILL') {
+      if (state.round === state.maxRounds) sfx.lastRound(); else sfx.round()
       await splash(scene, `ROUND ${state.round}`, state.round === state.maxRounds ? tr('마지막 라운드!', 'Final round!') : '', 900)
       drawSkills()
     }
@@ -245,7 +251,7 @@ export async function battleScreen(body: HTMLElement, params: Record<string, str
       state = r.state; pending = r; question = null; picks = []; pixels = []; gone = []; tileFill = []; puzHint = false
       panels()
       drawFeedback(r, q)
-      if (state.phase === 'WON') { await sleep(300); await enemyKO(scene, op); void splash(scene, tr('잠재웠다!', 'Calmed!'), '', 1300); sfx.win() }
+      if (state.phase === 'WON') { await sleep(300); await enemyKO(scene, op); void splash(scene, tr('잠재웠다!', 'Calmed!'), '', 1300) }
       if (state.phase === 'LOST') { void splash(scene, state.energy <= 0 ? tr('에너지 0', 'Out of energy') : tr('라운드 끝', 'Out of rounds'), tr('괜찮아, 다시 도전!', 'It\'s okay, try again!'), 1300) }
     } catch (e) { showError(e) } finally { busy = false }
   }
@@ -267,7 +273,9 @@ export async function battleScreen(body: HTMLElement, params: Record<string, str
     busy = true
     try {
       const r = await api.finish(state.battleId)
+      sfx.music(null)   // the result screen plays its own jingle
       drawResult(r)
+      if (r.levelUp) setTimeout(() => sfx.level(), 2200)
     } catch (e) { showError(e); busy = false }
   }
 
@@ -339,7 +347,7 @@ export async function battleScreen(body: HTMLElement, params: Record<string, str
     sendKw: () => { const p = question?.payload; if (p?.kind === 'keyword' && p.tiles && !tileFill.includes(null)) void submit(tileFill.map((i) => p.tiles![i!]).join('')) },
     puzHint: () => { puzHint = true; drawQuestion() },
     hint: async () => {
-      try { const h = await api.hint(state.battleId); gone.push(h.removeChoiceIndex); toast(tr(`리코: 이건 확실히 아니야! (보유 ${h.cells}${tr('셀', 'Cells')})`, `Rico: It's definitely not this one! (you have ${h.cells} cells)`)); drawQuestion() } catch (e) { showError(e) }
+      try { const h = await api.hint(state.battleId); sfx.hint(); gone.push(h.removeChoiceIndex); toast(tr(`리코: 이건 확실히 아니야! (보유 ${h.cells}${tr('셀', 'Cells')})`, `Rico: It's definitely not this one! (you have ${h.cells} cells)`)); drawQuestion() } catch (e) { showError(e) }
     },
     next: () => void next(),
     sound: (el) => { sfx.toggle(); el.textContent = sfx.on ? '🔊' : '🔇' },

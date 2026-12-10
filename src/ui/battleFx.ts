@@ -11,6 +11,7 @@
 
 import { tr } from '../i18n'
 import type { Category } from '../types'
+import { sfx } from './sound'
 
 export const CAT_COLOR: Record<Category, string> = { digital: '#38bdf8', ai: '#a78bfa', making: '#fbbf24', computing: '#34d399' }
 const ENEMY_COLOR = '#f43f5e'
@@ -166,8 +167,10 @@ const CROUCH = 'translateX(-16px) rotate(-8deg) scale(1.03,.9)'
 /** 기 모으기 + 던지기: the pet crouches back, then a paw swings over its head and lets the orb go. Returns where it lets go. */
 async function windUpAndThrow(scene: HTMLElement, pet: HTMLElement, color: string): Promise<Pt> {
   setFace(pet, 'focus')
+  sfx.charge()
   mark(scene, 'star', at(pet, scene, 0.5, 0.2), 30, 450, -6)
   await play(pet, [{ transform: 'none' }, { transform: CROUCH }], 350, 'ease-out')
+  sfx.throw()
   const c = at(pet, scene, 0.3), R = pet.getBoundingClientRect().width * 0.42
   // white arc behind the swing
   const sw = add(scene, 'fx-swipe', c, '',
@@ -191,11 +194,13 @@ export async function petAttack(scene: HTMLElement, pet: HTMLElement, enemy: HTM
   const from = await windUpAndThrow(scene, pet, color)
   await orb(scene, from, at(enemy, scene, 0.5), color, hit ? 700 : 650, !hit)
   if (!hit) {
+    sfx.miss()
     floatText(scene, enemy, tr('빗나감', 'Miss'), 'miss', 0.8)
     setFace(pet, 'surprised')
     mark(scene, 'dots', at(pet, scene, 0.02, 0.78), 54, 900, -4)
     await play(pet, [{ transform: 'none' }, { transform: 'rotate(-7deg)', offset: 0.3 }, { transform: 'rotate(-7deg) translateY(4px) scale(1.02,.96)', offset: 0.7 }, { transform: 'translateY(4px) scale(1.02,.96)' }], 700)
     mark(scene, 'sweat', at(pet, scene, 0.22, 0.82), 38, 900, 14)
+    sfx.shake()
     await wait(450)
     await play(pet, [{ transform: 'translateY(4px) scale(1.02,.96)' }, { transform: 'none' }], 300)
     setFace(pet, 'normal')
@@ -211,6 +216,7 @@ export async function petAttack(scene: HTMLElement, pet: HTMLElement, enemy: HTM
   if (combo > 1) setTimeout(() => floatText(scene, enemy, `${tr('콤보 ', 'Combo ')}×${combo.toFixed(1)}`, 'combo', 0.55), t(220))
   // 신남: two small hops and sparkles
   setFace(pet, 'happy')
+  setTimeout(() => sfx.happy(), t(160))
   mark(scene, 'star', at(pet, scene, 0.15, 0.85))
   setTimeout(() => mark(scene, 'star', at(pet, scene, 0.2, 0.15), 40), t(150))
   await play(pet, [{ transform: 'none' }, { transform: 'translateY(-18px) scale(.97,1.05)', offset: 0.25 }, { transform: 'scale(1.06,.92)', offset: 0.5 }, { transform: 'translateY(-12px)', offset: 0.75 }, { transform: 'none' }], 650, 'ease-out')
@@ -226,6 +232,7 @@ export async function enemyHit(scene: HTMLElement, pet: HTMLElement, enemy: HTML
   await enemyWindUp(enemy)
   await orb(scene, at(enemy, scene, 0.5, 0.4), at(pet, scene, 0.5), ENEMY_COLOR, 650)
   onImpact?.()
+  sfx.hurt()
   brace.cancel()
   setFace(pet, 'hurt')
   burst(scene, at(pet, scene, 0.5), ENEMY_COLOR, true)
@@ -237,6 +244,7 @@ export async function enemyHit(scene: HTMLElement, pet: HTMLElement, enemy: HTML
   const back = 'translateX(-26px) rotate(-8deg)'
   await play(pet, [{ transform: 'none' }, { transform: 'translateX(-34px) rotate(-12deg) scale(1.02,.94)', offset: 0.35 }, { transform: back }], 520, 'ease-out')
   // 부들부들, then shake it off
+  sfx.shake()
   if (!reduced()) await play(pet, [0, 1, 2, 3, 4, 5].map((i) => ({ transform: `translateX(${-26 + (i % 2 ? 4 : -4)}px) rotate(-8deg)` })), 360, 'linear')
   await play(pet, [{ transform: back }, { transform: 'translateX(-8px) rotate(6deg)', offset: 0.45 }, { transform: 'translateX(-4px) rotate(-4deg)', offset: 0.75 }, { transform: 'none' }], 500)
   setFace(pet, 'normal')
@@ -262,10 +270,13 @@ export async function petDodge(scene: HTMLElement, pet: HTMLElement, enemy: HTML
     }
   }
   const landed = 'translate(-24px,0)'
+  sfx.dodge()
+  setTimeout(() => sfx.land(), t(480))
   await play(pet, [{ transform: 'none' }, { transform: 'translate(-36px,-90px) rotate(-14deg) scale(.96,1.06)', offset: 0.5 }, { transform: 'translate(-24px,0) scale(1.08,.9)', offset: 0.85 }, { transform: landed }],
     560, 'cubic-bezier(.2,.7,.4,1)')
   await flight
   setFace(pet, 'happy')
+  sfx.happy()
   floatText(scene, pet, tr('회피!', 'Dodged!'), 'dodge', 0.9)
   mark(scene, 'star', at(pet, scene, 0.2, 0.9), 44)
   await play(pet, [{ transform: landed }, { transform: 'translate(-12px,-10px)', offset: 0.5 }, { transform: 'none' }], 420)
@@ -275,6 +286,7 @@ export async function petDodge(scene: HTMLElement, pet: HTMLElement, enemy: HTML
 
 /** the anomaly is calmed down: spin, shrink and sparkle away */
 export async function enemyKO(scene: HTMLElement, enemy: HTMLElement): Promise<void> {
+  sfx.ko()
   burst(scene, at(enemy, scene, 0.5), '#fde047', true)
   await done(enemy.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-14px) rotate(-20deg) scale(1.05)', opacity: 1, offset: 0.25 },
     { transform: 'translateY(30px) rotate(200deg) scale(.1)', opacity: 0 }], { duration: t(1000), easing: 'ease-in', fill: 'forwards' }))
@@ -293,6 +305,7 @@ function letters(title: HTMLElement): HTMLElement[] {
 export async function resultWin(root: HTMLElement): Promise<void> {
   const left = root.querySelector<HTMLElement>('.left'), pet = root.querySelector<HTMLElement>('.rpet'), title = root.querySelector<HTMLElement>('.big')
   if (!left || !pet || !title) return
+  sfx.win()
   setFace(pet, 'happy')
   letters(title).forEach((s, i) => s.animate([{ transform: 'translateY(-60px) scale(.4)', opacity: 0 }, { transform: 'translateY(8px) scale(1.15)', opacity: 1, offset: 0.6 }, { transform: 'none', opacity: 1 }],
     { duration: t(500), delay: t(i * 80), easing: 'ease-out', fill: 'backwards' }))
@@ -318,6 +331,7 @@ export async function resultLose(root: HTMLElement): Promise<void> {
   const left = root.querySelector<HTMLElement>('.left'), pet = root.querySelector<HTMLElement>('.rpet'), title = root.querySelector<HTMLElement>('.big')
   if (!left || !pet || !title) return
   const img = pet.querySelector<HTMLElement>('img.pet')
+  sfx.lose()
   letters(title).forEach((s, i) => s.animate([{ transform: 'none' }, { transform: `translateY(${10 + (i % 2) * 6}px) rotate(${i % 2 ? 6 : -5}deg)` }],
     { duration: t(900), delay: t(i * 90), easing: 'cubic-bezier(.5,1.6,.6,1)', fill: 'forwards' }))
   await wait(250)
