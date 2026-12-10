@@ -94,7 +94,7 @@ export async function mapScreen(body: HTMLElement, params: Record<string, string
       </div>
       <div class="mp-info"><b class="t">${tr(`${n}장`, `Ch.${n}`)} · ${esc(c.place)}</b><span class="s">${esc(c.story)}</span>
         <span class="e">${tr('첫 클리어 알', 'First-clear eggs')} ${c.eggs.map((r) => `<i class="pv-eggic sm" title="${RARITY_KO[r]}">${eggSprite(r)}</i>`).join('')}</span>
-        ${n > 1 ? `<span class="tmp">${tr('임시 스테이지 · 그림 준비 중', 'Temporary stage · art coming soon')}</span>` : ''}</div>
+        ${n > 1 ? `<span class="tmp">${tr('임시 스테이지 이름', 'Stage names are temporary')}</span>` : ''}</div>
       ${open ? `<aside class="mp-drawer" aria-label="${tr('내 정보', 'My info')}">
           <div class="mp-dhead"><b>${tr('내 정보', 'My info')}</b><button class="mp-fold" data-act="fold" aria-label="${tr('정보 패널 접기', 'Fold info panel')}">${tr('접기 ›', 'Fold ›')}</button></div>
           <div class="mp-dbody">${partnerPanel(p)}${todayPanel(me, next)}${questCard(me, qs)}</div></aside>`

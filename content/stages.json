@@ -1,5 +1,5 @@
 {
-  "notes": "Chapters 1-5. Chapters 2-5 are playable placeholders: their names, anomalies and enemy art (they reuse chapter 1's enemy for the same stage number) are temporary until the team designs them. Every stage has an egg_slot, so ★★ clears can drop an egg (rates in egg_drop_rates.csv).",
+  "notes": "Chapters 1-5. Chapters 2-5: enemy art and anomaly names are final (public/art/svg/enemy_cNsK.svg); stage names like '하모니아 1' are still placeholders. Every stage has an egg_slot, so ★★ clears can drop an egg (rates in egg_drop_rates.csv).",
   "stages": [
     {
       "id": "c1s1",
@@ -259,8 +259,8 @@
       "is_boss": false,
       "name_ko": "하모니아 1",
       "name_en": "Harmonia 1",
-      "anomaly_ko": "준비 중인 이상 현상",
-      "anomaly_en": "Placeholder anomaly",
+      "anomaly_ko": "엇박 메트로놈",
+      "anomaly_en": "Off-Beat Metronome",
       "gauge": 60,
       "max_rounds": 4,
       "categories": [
@@ -284,7 +284,7 @@
       ],
       "unlocks": [],
       "dialogue": null,
-      "enemy_sprite": "anomaly_c2s1.png (placeholder: uses c1s1 until the new art is added)",
+      "enemy_sprite": "enemy_c2s1.svg",
       "map_position_percent": null
     },
     {
@@ -294,8 +294,8 @@
       "is_boss": false,
       "name_ko": "하모니아 2",
       "name_en": "Harmonia 2",
-      "anomaly_ko": "준비 중인 이상 현상",
-      "anomaly_en": "Placeholder anomaly",
+      "anomaly_ko": "뒤엉킨 음표",
+      "anomaly_en": "Tangled Note",
       "gauge": 70,
       "max_rounds": 4,
       "categories": [
@@ -319,7 +319,7 @@
       ],
       "unlocks": [],
       "dialogue": null,
-      "enemy_sprite": "anomaly_c2s2.png (placeholder: uses c1s2 until the new art is added)",
+      "enemy_sprite": "enemy_c2s2.svg",
       "map_position_percent": null
     },
     {
@@ -329,8 +329,8 @@
       "is_boss": false,
       "name_ko": "하모니아 3",
       "name_en": "Harmonia 3",
-      "anomaly_ko": "준비 중인 이상 현상",
-      "anomaly_en": "Placeholder anomaly",
+      "anomaly_ko": "둥둥 고장 북",
+      "anomaly_en": "Broken Drum",
       "gauge": 80,
       "max_rounds": 5,
       "categories": [
@@ -354,7 +354,7 @@
       ],
       "unlocks": [],
       "dialogue": null,
-      "enemy_sprite": "anomaly_c2s3.png (placeholder: uses c1s3 until the new art is added)",
+      "enemy_sprite": "enemy_c2s3.svg",
       "map_position_percent": null
     },
     {
@@ -364,8 +364,8 @@
       "is_boss": false,
       "name_ko": "하모니아 4",
       "name_en": "Harmonia 4",
-      "anomaly_ko": "준비 중인 이상 현상",
-      "anomaly_en": "Placeholder anomaly",
+      "anomaly_ko": "꼬인 건반",
+      "anomaly_en": "Twisted Keys",
       "gauge": 80,
       "max_rounds": 5,
       "categories": [
@@ -389,7 +389,7 @@
       ],
       "unlocks": [],
       "dialogue": null,
-      "enemy_sprite": "anomaly_c2s4.png (placeholder: uses c1s4 until the new art is added)",
+      "enemy_sprite": "enemy_c2s4.svg",
       "map_position_percent": null
     },
     {
@@ -399,8 +399,8 @@
       "is_boss": false,
       "name_ko": "하모니아 5",
       "name_en": "Harmonia 5",
-      "anomaly_ko": "준비 중인 이상 현상",
-      "anomaly_en": "Placeholder anomaly",
+      "anomaly_ko": "엉킨 카세트",
+      "anomaly_en": "Tangled Cassette",
       "gauge": 90,
       "max_rounds": 5,
       "categories": [
@@ -424,7 +424,7 @@
       ],
       "unlocks": [],
       "dialogue": null,
-      "enemy_sprite": "anomaly_c2s5.png (placeholder: uses c1s5 until the new art is added)",
+      "enemy_sprite": "enemy_c2s5.svg",
       "map_position_percent": null
     },
     {
@@ -434,8 +434,8 @@
       "is_boss": false,
       "name_ko": "하모니아 6",
       "name_en": "Harmonia 6",
-      "anomaly_ko": "준비 중인 이상 현상",
-      "anomaly_en": "Placeholder anomaly",
+      "anomaly_ko": "삐익 스피커",
+      "anomaly_en": "Screeching Speaker",
       "gauge": 100,
       "max_rounds": 5,
       "categories": [
@@ -459,7 +459,7 @@
       ],
       "unlocks": [],
       "dialogue": null,
-      "enemy_sprite": "anomaly_c2s6.png (placeholder: uses c1s6 until the new art is added)",
+      "enemy_sprite": "enemy_c2s6.svg",
       "map_position_percent": null
     },
     {
@@ -469,8 +469,8 @@
       "is_boss": true,
       "name_ko": "녹슨 오르골 거인",
       "name_en": "Rusty Music-box Giant",
-      "anomaly_ko": "준비 중인 이상 현상",
-      "anomaly_en": "Placeholder anomaly",
+      "anomaly_ko": "녹슨 오르골 거인",
+      "anomaly_en": "Rusty Music-Box Giant",
       "gauge": 120,
       "max_rounds": 6,
       "categories": [
@@ -495,7 +495,7 @@
       ],
       "unlocks": [],
       "dialogue": null,
-      "enemy_sprite": "anomaly_c2s7.png (placeholder: uses c1s7 until the new art is added)",
+      "enemy_sprite": "enemy_c2s7.svg",
       "map_position_percent": null
     },
     {
@@ -505,8 +505,8 @@
       "is_boss": false,
       "name_ko": "회전목마 1",
       "name_en": "Carousel 1",
-      "anomaly_ko": "준비 중인 이상 현상",
-      "anomaly_en": "Placeholder anomaly",
+      "anomaly_ko": "빙글 사탕",
+      "anomaly_en": "Swirly Lollipop",
       "gauge": 70,
       "max_rounds": 4,
       "categories": [
@@ -530,7 +530,7 @@
       ],
       "unlocks": [],
       "dialogue": null,
-      "enemy_sprite": "anomaly_c3s1.png (placeholder: uses c1s1 until the new art is added)",
+      "enemy_sprite": "enemy_c3s1.svg",
       "map_position_percent": null
     },
     {
@@ -540,8 +540,8 @@
       "is_boss": false,
       "name_ko": "회전목마 2",
       "name_en": "Carousel 2",
-      "anomaly_ko": "준비 중인 이상 현상",
-      "anomaly_en": "Placeholder anomaly",
+      "anomaly_ko": "삐딱 목마",
+      "anomaly_en": "Grumpy Carousel Horse",
       "gauge": 80,
       "max_rounds": 4,
       "categories": [
@@ -565,7 +565,7 @@
       ],
       "unlocks": [],
       "dialogue": null,
-      "enemy_sprite": "anomaly_c3s2.png (placeholder: uses c1s2 until the new art is added)",
+      "enemy_sprite": "enemy_c3s2.svg",
       "map_position_percent": null
     },
     {
@@ -575,8 +575,8 @@
       "is_boss": false,
       "name_ko": "회전목마 3",
       "name_en": "Carousel 3",
-      "anomaly_ko": "준비 중인 이상 현상",
-      "anomaly_en": "Placeholder anomaly",
+      "anomaly_ko": "뒤섞인 퍼즐",
+      "anomaly_en": "Shuffled Puzzle",
       "gauge": 90,
       "max_rounds": 5,
       "categories": [
@@ -600,7 +600,7 @@
       ],
       "unlocks": [],
       "dialogue": null,
-      "enemy_sprite": "anomaly_c3s3.png (placeholder: uses c1s3 until the new art is added)",
+      "enemy_sprite": "enemy_c3s3.svg",
       "map_position_percent": null
     },
     {
@@ -610,8 +610,8 @@
       "is_boss": false,
       "name_ko": "회전목마 4",
       "name_en": "Carousel 4",
-      "anomaly_ko": "준비 중인 이상 현상",
-      "anomaly_en": "Placeholder anomaly",
+      "anomaly_ko": "거꾸로 모래시계",
+      "anomaly_en": "Upside-Down Hourglass",
       "gauge": 90,
       "max_rounds": 5,
       "categories": [
@@ -635,7 +635,7 @@
       ],
       "unlocks": [],
       "dialogue": null,
-      "enemy_sprite": "anomaly_c3s4.png (placeholder: uses c1s4 until the new art is added)",
+      "enemy_sprite": "enemy_c3s4.svg",
       "map_position_percent": null
     },
     {
@@ -645,8 +645,8 @@
       "is_boss": false,
       "name_ko": "회전목마 5",
       "name_en": "Carousel 5",
-      "anomaly_ko": "준비 중인 이상 현상",
-      "anomaly_en": "Placeholder anomaly",
+      "anomaly_ko": "심술 풍선",
+      "anomaly_en": "Grumpy Balloon",
       "gauge": 100,
       "max_rounds": 5,
       "categories": [
@@ -670,7 +670,7 @@
       ],
       "unlocks": [],
       "dialogue": null,
-      "enemy_sprite": "anomaly_c3s5.png (placeholder: uses c1s5 until the new art is added)",
+      "enemy_sprite": "enemy_c3s5.svg",
       "map_position_percent": null
     },
     {
@@ -680,8 +680,8 @@
       "is_boss": false,
       "name_ko": "회전목마 6",
       "name_en": "Carousel 6",
-      "anomaly_ko": "준비 중인 이상 현상",
-      "anomaly_en": "Placeholder anomaly",
+      "anomaly_ko": "빙빙 팽이",
+      "anomaly_en": "Spinning Top",
       "gauge": 110,
       "max_rounds": 5,
       "categories": [
@@ -705,7 +705,7 @@
       ],
       "unlocks": [],
       "dialogue": null,
-      "enemy_sprite": "anomaly_c3s6.png (placeholder: uses c1s6 until the new art is added)",
+      "enemy_sprite": "enemy_c3s6.svg",
       "map_position_percent": null
     },
     {
@@ -715,8 +715,8 @@
       "is_boss": true,
       "name_ko": "시간을 삼킨 시계",
       "name_en": "The Clock that Ate Time",
-      "anomaly_ko": "준비 중인 이상 현상",
-      "anomaly_en": "Placeholder anomaly",
+      "anomaly_ko": "시간을 삼킨 시계",
+      "anomaly_en": "Clock That Swallowed Time",
       "gauge": 130,
       "max_rounds": 6,
       "categories": [
@@ -741,7 +741,7 @@
       ],
       "unlocks": [],
       "dialogue": null,
-      "enemy_sprite": "anomaly_c3s7.png (placeholder: uses c1s7 until the new art is added)",
+      "enemy_sprite": "enemy_c3s7.svg",
       "map_position_percent": null
     },
     {
@@ -751,8 +751,8 @@
       "is_boss": false,
       "name_ko": "관람차 1",
       "name_en": "Ferris Wheel 1",
-      "anomaly_ko": "준비 중인 이상 현상",
-      "anomaly_en": "Placeholder anomaly",
+      "anomaly_ko": "뭉게 먹구름",
+      "anomaly_en": "Grumpy Raincloud",
       "gauge": 80,
       "max_rounds": 4,
       "categories": [
@@ -776,7 +776,7 @@
       ],
       "unlocks": [],
       "dialogue": null,
-      "enemy_sprite": "anomaly_c4s1.png (placeholder: uses c1s1 until the new art is added)",
+      "enemy_sprite": "enemy_c4s1.svg",
       "map_position_percent": null
     },
     {
@@ -786,8 +786,8 @@
       "is_boss": false,
       "name_ko": "관람차 2",
       "name_en": "Ferris Wheel 2",
-      "anomaly_ko": "준비 중인 이상 현상",
-      "anomaly_en": "Placeholder anomaly",
+      "anomaly_ko": "흩어진 픽셀",
+      "anomaly_en": "Scattered Pixels",
       "gauge": 90,
       "max_rounds": 4,
       "categories": [
@@ -811,7 +811,7 @@
       ],
       "unlocks": [],
       "dialogue": null,
-      "enemy_sprite": "anomaly_c4s2.png (placeholder: uses c1s2 until the new art is added)",
+      "enemy_sprite": "enemy_c4s2.svg",
       "map_position_percent": null
     },
     {
@@ -821,8 +821,8 @@
       "is_boss": false,
       "name_ko": "관람차 3",
       "name_en": "Ferris Wheel 3",
-      "anomaly_ko": "준비 중인 이상 현상",
-      "anomaly_en": "Placeholder anomaly",
+      "anomaly_ko": "번진 물감",
+      "anomaly_en": "Smudged Paint",
       "gauge": 100,
       "max_rounds": 5,
       "categories": [
@@ -846,7 +846,7 @@
       ],
       "unlocks": [],
       "dialogue": null,
-      "enemy_sprite": "anomaly_c4s3.png (placeholder: uses c1s3 until the new art is added)",
+      "enemy_sprite": "enemy_c4s3.svg",
       "map_position_percent": null
     },
     {
@@ -856,8 +856,8 @@
       "is_boss": false,
       "name_ko": "관람차 4",
       "name_en": "Ferris Wheel 4",
-      "anomaly_ko": "준비 중인 이상 현상",
-      "anomaly_en": "Placeholder anomaly",
+      "anomaly_ko": "흔들 곤돌라",
+      "anomaly_en": "Swaying Gondola",
       "gauge": 100,
       "max_rounds": 5,
       "categories": [
@@ -881,7 +881,7 @@
       ],
       "unlocks": [],
       "dialogue": null,
-      "enemy_sprite": "anomaly_c4s4.png (placeholder: uses c1s4 until the new art is added)",
+      "enemy_sprite": "enemy_c4s4.svg",
       "map_position_percent": null
     },
     {
@@ -891,8 +891,8 @@
       "is_boss": false,
       "name_ko": "관람차 5",
       "name_en": "Ferris Wheel 5",
-      "anomaly_ko": "준비 중인 이상 현상",
-      "anomaly_en": "Placeholder anomaly",
+      "anomaly_ko": "꼬인 연",
+      "anomaly_en": "Tangled Kite",
       "gauge": 110,
       "max_rounds": 5,
       "categories": [
@@ -916,7 +916,7 @@
       ],
       "unlocks": [],
       "dialogue": null,
-      "enemy_sprite": "anomaly_c4s5.png (placeholder: uses c1s5 until the new art is added)",
+      "enemy_sprite": "enemy_c4s5.svg",
       "map_position_percent": null
     },
     {
@@ -926,8 +926,8 @@
       "is_boss": false,
       "name_ko": "관람차 6",
       "name_en": "Ferris Wheel 6",
-      "anomaly_ko": "준비 중인 이상 현상",
-      "anomaly_en": "Placeholder anomaly",
+      "anomaly_ko": "삐뚤 붓",
+      "anomaly_en": "Crooked Brush",
       "gauge": 120,
       "max_rounds": 5,
       "categories": [
@@ -951,7 +951,7 @@
       ],
       "unlocks": [],
       "dialogue": null,
-      "enemy_sprite": "anomaly_c4s6.png (placeholder: uses c1s6 until the new art is added)",
+      "enemy_sprite": "enemy_c4s6.svg",
       "map_position_percent": null
     },
     {
@@ -961,8 +961,8 @@
       "is_boss": true,
       "name_ko": "구름 가면",
       "name_en": "Cloud Mask",
-      "anomaly_ko": "준비 중인 이상 현상",
-      "anomaly_en": "Placeholder anomaly",
+      "anomaly_ko": "구름 가면",
+      "anomaly_en": "Cloud Mask",
       "gauge": 140,
       "max_rounds": 6,
       "categories": [
@@ -987,7 +987,7 @@
       ],
       "unlocks": [],
       "dialogue": null,
-      "enemy_sprite": "anomaly_c4s7.png (placeholder: uses c1s7 until the new art is added)",
+      "enemy_sprite": "enemy_c4s7.svg",
       "map_position_percent": null
     },
     {
@@ -997,8 +997,8 @@
       "is_boss": false,
       "name_ko": "코덱스의 성소 1",
       "name_en": "Codex's Sanctuary 1",
-      "anomaly_ko": "준비 중인 이상 현상",
-      "anomaly_en": "Placeholder anomaly",
+      "anomaly_ko": "이끼 바위",
+      "anomaly_en": "Mossy Rock",
       "gauge": 90,
       "max_rounds": 4,
       "categories": [
@@ -1026,7 +1026,7 @@
       ],
       "unlocks": [],
       "dialogue": null,
-      "enemy_sprite": "anomaly_c5s1.png (placeholder: uses c1s1 until the new art is added)",
+      "enemy_sprite": "enemy_c5s1.svg",
       "map_position_percent": null
     },
     {
@@ -1036,8 +1036,8 @@
       "is_boss": false,
       "name_ko": "코덱스의 성소 2",
       "name_en": "Codex's Sanctuary 2",
-      "anomaly_ko": "준비 중인 이상 현상",
-      "anomaly_en": "Placeholder anomaly",
+      "anomaly_ko": "시든 새싹",
+      "anomaly_en": "Wilted Sprout",
       "gauge": 100,
       "max_rounds": 4,
       "categories": [
@@ -1065,7 +1065,7 @@
       ],
       "unlocks": [],
       "dialogue": null,
-      "enemy_sprite": "anomaly_c5s2.png (placeholder: uses c1s2 until the new art is added)",
+      "enemy_sprite": "enemy_c5s2.svg",
       "map_position_percent": null
     },
     {
@@ -1075,8 +1075,8 @@
       "is_boss": false,
       "name_ko": "코덱스의 성소 3",
       "name_en": "Codex's Sanctuary 3",
-      "anomaly_ko": "준비 중인 이상 현상",
-      "anomaly_en": "Placeholder anomaly",
+      "anomaly_ko": "심술 버섯",
+      "anomaly_en": "Grumpy Mushroom",
       "gauge": 110,
       "max_rounds": 5,
       "categories": [
@@ -1104,7 +1104,7 @@
       ],
       "unlocks": [],
       "dialogue": null,
-      "enemy_sprite": "anomaly_c5s3.png (placeholder: uses c1s3 until the new art is added)",
+      "enemy_sprite": "enemy_c5s3.svg",
       "map_position_percent": null
     },
     {
@@ -1114,8 +1114,8 @@
       "is_boss": false,
       "name_ko": "코덱스의 성소 4",
       "name_en": "Codex's Sanctuary 4",
-      "anomaly_ko": "준비 중인 이상 현상",
-      "anomaly_en": "Placeholder anomaly",
+      "anomaly_ko": "떠도는 룬돌",
+      "anomaly_en": "Floating Rune Stone",
       "gauge": 110,
       "max_rounds": 5,
       "categories": [
@@ -1143,7 +1143,7 @@
       ],
       "unlocks": [],
       "dialogue": null,
-      "enemy_sprite": "anomaly_c5s4.png (placeholder: uses c1s4 until the new art is added)",
+      "enemy_sprite": "enemy_c5s4.svg",
       "map_position_percent": null
     },
     {
@@ -1153,8 +1153,8 @@
       "is_boss": false,
       "name_ko": "코덱스의 성소 5",
       "name_en": "Codex's Sanctuary 5",
-      "anomaly_ko": "준비 중인 이상 현상",
-      "anomaly_en": "Placeholder anomaly",
+      "anomaly_ko": "투덜 그루터기",
+      "anomaly_en": "Grumbling Stump",
       "gauge": 120,
       "max_rounds": 5,
       "categories": [
@@ -1182,7 +1182,7 @@
       ],
       "unlocks": [],
       "dialogue": null,
-      "enemy_sprite": "anomaly_c5s5.png (placeholder: uses c1s5 until the new art is added)",
+      "enemy_sprite": "enemy_c5s5.svg",
       "map_position_percent": null
     },
     {
@@ -1192,8 +1192,8 @@
       "is_boss": false,
       "name_ko": "코덱스의 성소 6",
       "name_en": "Codex's Sanctuary 6",
-      "anomaly_ko": "준비 중인 이상 현상",
-      "anomaly_en": "Placeholder anomaly",
+      "anomaly_ko": "잠든 석상",
+      "anomaly_en": "Sleeping Statue",
       "gauge": 130,
       "max_rounds": 5,
       "categories": [
@@ -1221,7 +1221,7 @@
       ],
       "unlocks": [],
       "dialogue": null,
-      "enemy_sprite": "anomaly_c5s6.png (placeholder: uses c1s6 until the new art is added)",
+      "enemy_sprite": "enemy_c5s6.svg",
       "map_position_percent": null
     },
     {
@@ -1231,8 +1231,8 @@
       "is_boss": true,
       "name_ko": "코덱스의 그림자 시험",
       "name_en": "Codex's Shadow Trial",
-      "anomaly_ko": "준비 중인 이상 현상",
-      "anomaly_en": "Placeholder anomaly",
+      "anomaly_ko": "코덱스의 그림자",
+      "anomaly_en": "Codex's Shadow",
       "gauge": 150,
       "max_rounds": 6,
       "categories": [
@@ -1260,7 +1260,7 @@
       ],
       "unlocks": [],
       "dialogue": null,
-      "enemy_sprite": "anomaly_c5s7.png (placeholder: uses c1s7 until the new art is added)",
+      "enemy_sprite": "enemy_c5s7.svg",
       "map_position_percent": null
     }
   ]
