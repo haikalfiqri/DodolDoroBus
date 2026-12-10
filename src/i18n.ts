@@ -12,6 +12,9 @@ document.cookie = `lang=${lang}; path=/; max-age=31536000; samesite=lax`
 /** Pick the text for the current language: tr('로그인', 'Log in') */
 export const tr = (ko: string, en: string): string => (lang === 'en' ? en : ko)
 
+/** English article for a word that changes: aAn('Uncommon') = 'an', aAn('Rare') = 'a'. */
+export const aAn = (word: string): string => (/^[aeiou]/i.test(word) ? 'an' : 'a')
+
 /** Label of the toggle button: shows the language you switch to. */
 /** Date and number format for the current language: toLocaleString(locale) */
 export const locale = lang === 'en' ? 'en-US' : 'ko-KR'
