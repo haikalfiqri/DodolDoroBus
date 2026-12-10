@@ -1,4 +1,4 @@
-import { tr } from '../i18n'
+import { tr, aAn } from '../i18n'
 import '../proto.css'
 import { api } from '../api'
 import { sfx } from '../ui/sound'
@@ -98,7 +98,7 @@ export async function roomScreen(body: HTMLElement): Promise<void> {
       clearInterval(anim)
       if (r.result === 'PET' && r.pet) {
         sel = r.pet.speciesId
-        m.innerHTML = `<div class="center"><h2 style="color:${RARITY_COL[e.rarity]}">${tr(`✨ ${RARITY_KO[e.rarity]} 펫 탄생! ✨`, `✨ A ${RARITY_KO[e.rarity]} pet is born! ✨`)}</h2><div class="hatch-pet" style="margin:10px auto">${petImg(r.pet.speciesId, 'baby')}</div>
+        m.innerHTML = `<div class="center"><h2 style="color:${RARITY_COL[e.rarity]}">${tr(`✨ ${RARITY_KO[e.rarity]} 펫 탄생! ✨`, `✨ ${aAn(RARITY_KO[e.rarity]) === 'an' ? 'An' : 'A'} ${RARITY_KO[e.rarity]} pet is born! ✨`)}</h2><div class="hatch-pet" style="margin:10px auto">${petImg(r.pet.speciesId, 'baby')}</div>
           <p><b>${esc(spName(r.pet.speciesId))}</b> · ${tr(`${CAT_KO[r.pet.type]} 타입`, `${CAT_KO[r.pet.type]} type`)} · ${tr('도감에 등록됐어요!', 'Added to your collection!')}${r.pet.passiveKo ? `<br><span class="small">✨ ${esc(r.pet.passiveKo)}</span>` : ''}</p>
           <form class="row" id="nf" style="justify-content:center"><input class="inp" id="nv" maxlength="8" value="${esc(r.pet.nickname)}" style="max-width:180px"><button class="btn">${tr('이름 짓기', 'Name it')}</button></form>
           <div class="row" style="justify-content:center;margin-top:10px"><button class="btn sm out" data-act="close">${tr('나중에', 'Later')}</button><button class="btn sm gold" data-act="partner">${tr('⚔ 파트너로 장착!', '⚔ Make partner!')}</button></div></div>`

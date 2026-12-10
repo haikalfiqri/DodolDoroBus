@@ -1,4 +1,4 @@
-import { tr, lang } from '../i18n'
+import { tr, lang, aAn } from '../i18n'
 import { api } from '../api'
 import type { Answer, AnswerEffect, AnswerRes, BattleState, Category, FinishRes, Question, StageSummary } from '../types'
 import { $, $$, esc, modal, closeModal, onAct, sleep, splash, talk, toast, showError } from '../ui/dom'
@@ -300,7 +300,7 @@ export async function battleScreen(body: HTMLElement, params: Record<string, str
         <div class="box"><h3>${tr('🎁 보상', '🎁 Rewards')}</h3>
           <div class="rw"><span>${tr('경험치', 'XP')}</span><b>+${r.xpGained} XP</b></div>
           ${r.won ? (r.practiceMode ? `<div class="rw"><span>${tr('셀', 'Cells')}</span><b>${tr('오늘 보상 한도 도달 (연습 모드)', 'Today\'s reward limit reached (practice mode)')}</b></div>` : `<div class="rw"><span>${tr('셀 → 우편함 ✉', 'Cells → Mailbox ✉')}</span><b>${r.cellsMailed}${tr(' 셀', ' cells')}${r.firstClearOfDayBonus ? tr(' (오늘 첫 클리어 +5 포함)', ' (includes today\'s first clear +5)') : ''}</b></div>`) : ''}
-          ${r.egg ? `<div class="egg-got" style="margin-top:6px"><i class="e">${eggSprite(r.egg.rarity)}</i><div><b>${tr(`${RARITY_KO[r.egg.rarity]} 알 획득!`, `You got a ${RARITY_KO[r.egg.rarity]} egg!`)}</b><div class="small">${esc(r.eggNoteKo)} · ${r.egg.inNest ? tr('둥지에 넣었어요', 'Placed in the nest') : tr('알 상자로 갔어요', 'Sent to the egg box')}</div></div></div>` : r.eggNoteKo ? `<div class="small mute">🥚 ${esc(r.eggNoteKo)}</div>` : ''}
+          ${r.egg ? `<div class="egg-got" style="margin-top:6px"><i class="e">${eggSprite(r.egg.rarity)}</i><div><b>${tr(`${RARITY_KO[r.egg.rarity]} 알 획득!`, `You got ${aAn(RARITY_KO[r.egg.rarity])} ${RARITY_KO[r.egg.rarity]} egg!`)}</b><div class="small">${esc(r.eggNoteKo)} · ${r.egg.inNest ? tr('둥지에 넣었어요', 'Placed in the nest') : tr('알 상자로 갔어요', 'Sent to the egg box')}</div></div></div>` : r.eggNoteKo ? `<div class="small mute">🥚 ${esc(r.eggNoteKo)}</div>` : ''}
           ${r.unlocksKo.map((u) => `<div class="rw"><b>${esc(u)}</b></div>`).join('')}
         </div>
         <div class="box"><h3>${esc(p.nickname)} <span class="tag">Lv.${p.level} ${FORM_KO[p.form]}</span><small>${p.xp} / ${p.xpToNext || 'MAX'} XP</small></h3>
