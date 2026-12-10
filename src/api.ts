@@ -36,6 +36,8 @@ export interface AdminQuestion {
   explanation: string; status: 'draft' | 'approved' | 'hidden'; created_by: string; reports: number; accuracy: number | null; answered: number
 }
 export interface TrialLobby { unlocked: boolean; weekStart: string; questions: number; timeLimitS: number; myBest: number | null; myRuns: number; myRank: number | null; top: { nickname: string; score: number; me: boolean }[] }
+/** id -> name in the player's language (the server translates them) */
+export interface Names { species: Record<string, string>; stages: Record<string, string>; skills: Record<string, string> }
 export interface TrialQ { index: number; total: number; question: T.Question }
 export interface TrialAnswer { correct: boolean; correctAnswer: T.Answer; explanation: string; timeLeft: number; combo: number; score: number; correctCount: number; done: boolean; next: TrialQ | null }
 export interface QuestList { reward: number; quests: { id: string; textKo: string; target: number; progress: number; claimed: boolean }[]; stamps: number; stampsNeeded: number; weeklyEggGiven: boolean }
@@ -80,6 +82,7 @@ export const api = {
   moveEggToNest: (eggId: number) => http<T.Egg[]>('POST', `/eggs/${eggId}/nest`),
   hatch: (eggId: number) => http<T.HatchRes>('POST', `/eggs/${eggId}/hatch`),
   dex: () => http<T.DexEntry[]>('GET', '/dex'),
+  names: () => http<Names>('GET', '/names'),
 
   mail: () => http<T.Mail[]>('GET', '/mail'),
   claimMail: (id: string) => http<T.ClaimRes>('POST', `/mail/${id}/claim`),

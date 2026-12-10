@@ -13,6 +13,8 @@ document.cookie = `lang=${lang}; path=/; max-age=31536000; samesite=lax`
 export const tr = (ko: string, en: string): string => (lang === 'en' ? en : ko)
 
 /** Label of the toggle button: shows the language you switch to. */
+/** Date and number format for the current language: toLocaleString(locale) */
+export const locale = lang === 'en' ? 'en-US' : 'ko-KR'
 export const langLabel = lang === 'en' ? '🌐 한국어' : '🌐 English'
 
 /** Save the other language and reload, so every screen redraws in it. */

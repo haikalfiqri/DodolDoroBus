@@ -17,7 +17,7 @@ import { LAB, runLab } from './sqlLab.js'
 import * as farm from './farm.js'
 import type * as T from '../src/types.js'
 
-import { englishReplies } from './i18n.js'
+import { englishReplies, wantsEnglish, defaultPetName, englishMailTitle } from './i18n.js'
 
 export const app = express()
 app.use(express.json({ limit: '200kb' }))
@@ -92,7 +92,7 @@ r.post('/onboarding', async (req, res) => {
     if (s.onboarded_at) fail(409, 'already onboarded')
     // starter egg (Common) hatches with 3 taps: bag rule picks dog / cat / rabbit
     const sp = pick(c.species.filter((x) => x.rarity_id === 'common'))
-    const name = String(req.body?.petName ?? '').trim().slice(0, 8) || sp.name_ko
+    const name = String(req.body?.petName ?? '').trim().slice(0, 8) || defaultPetName(wantsEnglish(req), sp.id, sp.name_ko)
     const egg = (await one(db, `INSERT INTO eggs (student_id, rarity_id, source, warmth, hatched_at) VALUES ($1,'common','STARTER',3,now()) RETURNING id`, [s.id]))!
     const p = (await one<PetRow>(db, `INSERT INTO pets (student_id, species_id, nickname, is_partner, born_on) VALUES ($1,$2,$3,true,$4) RETURNING *`, [s.id, sp.id, name, kstDay()]))!
     await db.query('UPDATE eggs SET hatched_pet_id=$2 WHERE id=$1', [egg.id, p.id])
@@ -188,12 +188,16 @@ r.get('/eggs/history', async (req, res) => {
       p.species_id AS pet_species, p.nickname AS pet_nickname, ps.name_ko AS pet_species_ko
     FROM eggs e LEFT JOIN pets p ON p.id = e.hatched_pet_id LEFT JOIN pet_species ps ON ps.id = p.species_id
     WHERE e.student_id = $1 ORDER BY e.created_at DESC, e.id DESC LIMIT 300`, [id(req)])
+  const en = wantsEnglish(req)
+  const stageLabel = (st: { chapter_id: number; is_boss: boolean; ord: number }) => en
+    ? `Ch.${st.chapter_id} ${st.is_boss ? 'Boss' : `Stage ${st.ord}`}`
+    : `${st.chapter_id}장 ${st.is_boss ? '보스' : st.ord + '스테이지'}`
   res.json(rows.map((e) => {
     const st = c.stages.find((s) => s.id === e.source_ref)
     const need = c.hatchNeed[e.rarity_id as T.Rarity]
     return {
       id: e.id, rarity: e.rarity_id, source: e.source, receivedAt: e.created_at,
-      stage: st ? { id: st.id, label: `${st.chapter_id}장 ${st.is_boss ? '보스' : st.ord + '스테이지'}`, nameKo: st.name_ko } : null,
+      stage: st ? { id: st.id, label: stageLabel(st), nameKo: st.name_ko } : null,
       hatched: !!e.hatched_at, hatchedAt: e.hatched_at, becameSnack: e.became_snack,
       pet: e.pet_species ? { speciesId: e.pet_species, nickname: e.pet_nickname, speciesKo: e.pet_species_ko } : null,
       warmth: Math.min(e.warmth, need), warmthNeeded: need, ready: !e.hatched_at && e.warmth >= need, nestSlot: e.nest_slot,
@@ -209,7 +213,7 @@ r.post('/eggs/:id/nest', async (req, res) => {
   res.json(await eggList(id(req)))
 })
 /** HATCH TRANSACTION: warmth check -> bag rule (no duplicates until the set is complete) -> new pet, or snack pack (+100 XP). */
-async function hatchEgg(studentId: number, eggId: number): Promise<{ result: 'PET' | 'SNACK'; petId: number }> {
+async function hatchEgg(studentId: number, eggId: number, english = false): Promise<{ result: 'PET' | 'SNACK'; petId: number }> {
   return tx(async (db) => {
     const c = await content()
     const s = await student(db, studentId, true)
@@ -224,7 +228,7 @@ async function hatchEgg(studentId: number, eggId: number): Promise<{ result: 'PE
       return { result: 'SNACK' as const, petId: partner.id }
     }
     const sp = pick(cands)
-    const p = (await one(db, 'INSERT INTO pets (student_id, species_id, nickname, born_on) VALUES ($1,$2,$3,$4) RETURNING id', [s.id, sp.id, sp.name_ko, kstDay()]))!
+    const p = (await one(db, 'INSERT INTO pets (student_id, species_id, nickname, born_on) VALUES ($1,$2,$3,$4) RETURNING id', [s.id, sp.id, defaultPetName(english, sp.id, sp.name_ko), kstDay()]))!
     await db.query('UPDATE eggs SET hatched_at=now(), hatched_pet_id=$2, nest_slot=NULL WHERE id=$1', [e.id, p.id])
     // the freed nest slot takes the next egg from the box
     const next = await one(db, 'SELECT id FROM eggs WHERE student_id=$1 AND hatched_at IS NULL AND nest_slot IS NULL ORDER BY id LIMIT 1', [s.id])
@@ -233,10 +237,17 @@ async function hatchEgg(studentId: number, eggId: number): Promise<{ result: 'PE
   })
 }
 r.post('/eggs/:id/hatch', async (req, res) => {
-  const out = await hatchEgg(id(req), num(req.params.id))
+  const out = await hatchEgg(id(req), num(req.params.id), wantsEnglish(req))
   const pets = await petList(pool, id(req))
   const pet = pets.find((p) => p.id === out.petId)!
   res.json({ result: out.result, pet: out.result === 'PET' ? pet : null, snackXpTo: out.result === 'SNACK' ? pet : null } satisfies T.HatchRes)
+})
+/** Names of every species, stage and skill by id, so screens show the same words as the rest of the game.
+ *  Korean here; englishReplies turns them into English with the translations table, like every other name. */
+r.get('/names', async (_req, res) => {
+  const c = await content()
+  const byId = (rows: { id: string; name_ko: string }[]) => Object.fromEntries(rows.map((x) => [x.id, x.name_ko]))
+  res.json({ species: byId(c.species), stages: byId(c.stages), skills: byId(c.skills) })
 })
 r.get('/dex', async (req, res) => {
   const rows = await q(pool, `SELECT ps.id, ps.rarity_id, EXISTS (SELECT 1 FROM pets p WHERE p.student_id=$1 AND p.species_id=ps.id) owned
@@ -247,7 +258,8 @@ r.get('/dex', async (req, res) => {
 /* ---------- mail (MAIL-CLAIM TRANSACTION) ---------- */
 r.get('/mail', async (req, res) => {
   const rows = await q(pool, 'SELECT id, title, amount, created_at, claimed_at FROM reward_mail WHERE student_id=$1 ORDER BY claimed_at IS NOT NULL, created_at DESC LIMIT 50', [id(req)])
-  res.json(rows.map((m) => ({ id: String(m.id), title: m.title, amount: m.amount, createdAt: m.created_at, claimed: !!m.claimed_at })))
+  const en = wantsEnglish(req)
+  res.json(await Promise.all(rows.map(async (m) => ({ id: String(m.id), title: en ? await englishMailTitle(m.title) : m.title, amount: m.amount, createdAt: m.created_at, claimed: !!m.claimed_at }))))
 })
 async function claim(studentId: number, mailId: number | null): Promise<T.ClaimRes> {
   return tx(async (db) => {

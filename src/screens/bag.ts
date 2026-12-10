@@ -1,4 +1,4 @@
-import { tr } from '../i18n'
+import { tr, locale } from '../i18n'
 import { api, type BagEgg } from '../api'
 import type { EggSource, Rarity } from '../types'
 import { esc, onAct, toast, showError } from '../ui/dom'
@@ -19,7 +19,7 @@ type Filter = 'all' | 'have' | 'hatched' | 'story' | 'drop' | 'admin'
 const FILTERS: [Filter, string][] = [['all', tr('전체', 'All')], ['have', tr('가진 알', 'Unhatched')], ['hatched', tr('부화한 알', 'Hatched')], ['story', tr('스토리', 'Story')], ['drop', tr('드롭', 'Drops')], ['admin', tr('운영진 선물', 'Gift from the team')]]
 let filter: Filter = 'all'
 
-const day = (iso: string) => new Date(iso).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })
+const day = (iso: string) => new Date(iso).toLocaleDateString(locale,{ month: 'long', day: 'numeric' })
 const keep = (e: BagEgg) =>
   filter === 'all' ? true
   : filter === 'have' ? !e.hatched

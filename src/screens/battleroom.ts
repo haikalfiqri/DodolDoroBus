@@ -3,14 +3,13 @@ import { api, type TrialAnswer, type TrialQ } from '../api'
 import { $, esc, onAct, splash, talk, toast } from '../ui/dom'
 import { CAT_KO } from '../ui/sprites'
 import { go } from '../main'
-import stagesJson from '../../content/stages.json'
-const STAGE_KO: Record<string, string> = Object.fromEntries(stagesJson.stages.map((x) => [x.id, x.name_ko]))
+import { names } from '../names'
 import { sfx } from '../ui/sound'
 
 /** Battle Room · Weekly Trial: same 8 questions for everyone this week, best score counts. */
 export async function battleRoomScreen(body: HTMLElement): Promise<void> {
   const lobby = await api.battleRoom()
-  const fr = lobby.unlocked ? await api.friends() : null
+  const [fr, nm] = lobby.unlocked ? await Promise.all([api.friends(), names()]) : [null, null]
   if (!lobby.unlocked) {
     body.innerHTML = `<div class="row between" style="margin-bottom:12px"><h2>${tr('🔒 배틀룸', '🔒 Battle Room')}</h2><button class="btn out sm" data-act="hub">${tr('← 홈', '← Home')}</button></div>
       ${talk('codex', tr('배틀룸은 1장 보스 "사파리 동굴"을 잠재운 대원에게만 열린다.', 'The Battle Room opens only to recruits who have calmed the Ch.1 boss, "Safari Cave".'))}`
@@ -29,7 +28,7 @@ export async function battleRoomScreen(body: HTMLElement): Promise<void> {
         <form class="row" id="ff"><input class="inp" id="fc" maxlength="6" placeholder="${tr('친구 코드 6자리', '6-digit friend code')}" style="width:160px;text-transform:uppercase"><button class="btn sm">${tr('친구 추가', 'Add friend')}</button></form></div>
       ${fr!.friends.length ? `<table class="t" style="margin-top:10px"><tr><th>${tr('친구', 'Friend')}</th><th>${tr('스테이지', 'Stage')}</th><th>${tr('친구 기록', 'Friend\'s record')}</th><th>${tr('내 기록', 'My record')}</th><th></th></tr>
         ${fr!.friends.flatMap((f) => f.records.map((r) => { const mine = fr!.mine.find((m) => m.stageId === r.stageId)
-          return `<tr><td>${esc(f.nickname)}</td><td>${STAGE_KO[r.stageId] ?? r.stageId}</td><td>${tr(`<b>${r.score}</b>점`, `<b>${r.score}</b> pts`)} ${'★'.repeat(r.stars)}</td><td>${mine ? tr(`${mine.score}점`, `${mine.score} pts`) : '-'}</td>
+          return `<tr><td>${esc(f.nickname)}</td><td>${esc(nm?.stages[r.stageId] ?? r.stageId)}</td><td>${tr(`<b>${r.score}</b>점`, `<b>${r.score}</b> pts`)} ${'★'.repeat(r.stars)}</td><td>${mine ? tr(`${mine.score}점`, `${mine.score} pts`) : '-'}</td>
             <td><button class="btn sm purple" data-act="ghost" data-stage="${r.stageId}" data-code="${f.friend_code}" ${mine ? '' : `disabled title="${tr('먼저 이 스테이지를 깨요', 'Clear this stage first')}"`}>${tr('도전', 'Challenge')}</button></td></tr>` })).join('') || `<tr><td colspan="5" class="mute center">${tr('친구가 아직 깬 스테이지가 없어요', 'Your friend hasn\'t cleared any stage yet')}</td></tr>`}</table>`
         : `<p class="small mute">${tr('친구 코드를 서로 넣으면 친구의 스테이지 최고 기록에 도전할 수 있어요. 이기면 10셀, 져도 3셀 (친구당 하루 2번).', 'Add each other\'s friend codes to challenge your friend\'s best stage records. Win 10 cells, or 3 if you lose (twice a day per friend).')}</p>`}</div>`
   const ff = body.querySelector<HTMLFormElement>('#ff')
