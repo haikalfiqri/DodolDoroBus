@@ -17,7 +17,7 @@ import { LAB, runLab } from './sqlLab.js'
 import * as farm from './farm.js'
 import type * as T from '../src/types.js'
 
-import { englishReplies } from './i18n.js'
+import { englishReplies, wantsEnglish, defaultPetName } from './i18n.js'
 
 export const app = express()
 app.use(express.json({ limit: '200kb' }))
@@ -92,7 +92,7 @@ r.post('/onboarding', async (req, res) => {
     if (s.onboarded_at) fail(409, 'already onboarded')
     // starter egg (Common) hatches with 3 taps: bag rule picks dog / cat / rabbit
     const sp = pick(c.species.filter((x) => x.rarity_id === 'common'))
-    const name = String(req.body?.petName ?? '').trim().slice(0, 8) || sp.name_ko
+    const name = String(req.body?.petName ?? '').trim().slice(0, 8) || defaultPetName(wantsEnglish(req), sp.id, sp.name_ko)
     const egg = (await one(db, `INSERT INTO eggs (student_id, rarity_id, source, warmth, hatched_at) VALUES ($1,'common','STARTER',3,now()) RETURNING id`, [s.id]))!
     const p = (await one<PetRow>(db, `INSERT INTO pets (student_id, species_id, nickname, is_partner, born_on) VALUES ($1,$2,$3,true,$4) RETURNING *`, [s.id, sp.id, name, kstDay()]))!
     await db.query('UPDATE eggs SET hatched_pet_id=$2 WHERE id=$1', [egg.id, p.id])
@@ -209,7 +209,7 @@ r.post('/eggs/:id/nest', async (req, res) => {
   res.json(await eggList(id(req)))
 })
 /** HATCH TRANSACTION: warmth check -> bag rule (no duplicates until the set is complete) -> new pet, or snack pack (+100 XP). */
-async function hatchEgg(studentId: number, eggId: number): Promise<{ result: 'PET' | 'SNACK'; petId: number }> {
+async function hatchEgg(studentId: number, eggId: number, english = false): Promise<{ result: 'PET' | 'SNACK'; petId: number }> {
   return tx(async (db) => {
     const c = await content()
     const s = await student(db, studentId, true)
@@ -224,7 +224,7 @@ async function hatchEgg(studentId: number, eggId: number): Promise<{ result: 'PE
       return { result: 'SNACK' as const, petId: partner.id }
     }
     const sp = pick(cands)
-    const p = (await one(db, 'INSERT INTO pets (student_id, species_id, nickname, born_on) VALUES ($1,$2,$3,$4) RETURNING id', [s.id, sp.id, sp.name_ko, kstDay()]))!
+    const p = (await one(db, 'INSERT INTO pets (student_id, species_id, nickname, born_on) VALUES ($1,$2,$3,$4) RETURNING id', [s.id, sp.id, defaultPetName(english, sp.id, sp.name_ko), kstDay()]))!
     await db.query('UPDATE eggs SET hatched_at=now(), hatched_pet_id=$2, nest_slot=NULL WHERE id=$1', [e.id, p.id])
     // the freed nest slot takes the next egg from the box
     const next = await one(db, 'SELECT id FROM eggs WHERE student_id=$1 AND hatched_at IS NULL AND nest_slot IS NULL ORDER BY id LIMIT 1', [s.id])
@@ -233,7 +233,7 @@ async function hatchEgg(studentId: number, eggId: number): Promise<{ result: 'PE
   })
 }
 r.post('/eggs/:id/hatch', async (req, res) => {
-  const out = await hatchEgg(id(req), num(req.params.id))
+  const out = await hatchEgg(id(req), num(req.params.id), wantsEnglish(req))
   const pets = await petList(pool, id(req))
   const pet = pets.find((p) => p.id === out.petId)!
   res.json({ result: out.result, pet: out.result === 'PET' ? pet : null, snackXpTo: out.result === 'SNACK' ? pet : null } satisfies T.HatchRes)

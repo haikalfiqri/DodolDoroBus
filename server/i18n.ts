@@ -6,6 +6,8 @@
 import type { Request, Response, NextFunction } from 'express'
 import { pool, q } from './db.js'
 import { shuffle } from './game.js'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 /** Values that must stay as stored: user input, and Korean keyword answers/tiles. */
 const KEEP = new Set(['nickname', 'username', 'token', 'code', 'tiles', 'correctAnswer'])
@@ -50,9 +52,39 @@ function translate(v: unknown, map: Map<string, string>): unknown {
   return v   // numbers, booleans, null, Date
 }
 
+/** True when the browser asked for English (cookie lang=en, set by src/i18n.ts). */
+export const wantsEnglish = (req: Request): boolean => /(?:^|;\s*)lang=en(?:;|$)/.test(req.headers.cookie ?? '')
+
+/** English species names from content/pets.json (the pet_species table only has name_ko). */
+let speciesEn: Map<string, string> | null = null
+function speciesEnglish(): Map<string, string> {
+  if (!speciesEn) {
+    try {
+      const file = JSON.parse(readFileSync(join(process.cwd(), 'content/pets.json'), 'utf8')) as { pets: { id: string; name_en?: string }[] }
+      speciesEn = new Map(file.pets.filter((s) => s.name_en).map((s) => [s.id, s.name_en!]))
+    } catch (e) {
+      console.warn('[i18n] no English species names:', (e as Error).message)
+      speciesEn = new Map()
+    }
+  }
+  return speciesEn
+}
+
+/** Pet names are 1-8 characters (database check), so these English species names get a short pet name. */
+const SHORT_EN: Record<string, string> = { red_panda: 'RedPanda', snow_leopard: 'Leopard', bonghwang: 'Phoenix', blue_dragon: 'Dragon' }
+const fitName = (speciesId: string, name: string): string => (name.length <= 8 ? name : (SHORT_EN[speciesId] ?? name.slice(0, 8)))
+
+/**
+ * The name a new pet starts with: the species name in the player's language.
+ * It is saved as the pet's own name, so it never changes later, and the player can rename it.
+ */
+export function defaultPetName(english: boolean, speciesId: string, nameKo: string): string {
+  const en = english ? speciesEnglish().get(speciesId) : undefined
+  return en ? fitName(speciesId, en) : nameKo.slice(0, 8)
+}
+
 export async function englishReplies(req: Request, res: Response, next: NextFunction): Promise<void> {
-  const en = /(?:^|;\s*)lang=en(?:;|$)/.test(req.headers.cookie ?? '')
-  if (en && !req.path.includes('/admin')) {
+  if (wantsEnglish(req) && !req.path.includes('/admin')) {
     const map = await dictionary()
     const send = res.json.bind(res)
     res.json = (body: unknown) => send(translate(body, map))
