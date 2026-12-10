@@ -33,8 +33,19 @@ async function dictionary(): Promise<Map<string, string>> {
   return cache.map
 }
 
+/** Sentences with a number inside, which a whole-string lookup can't match. */
+const PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
+  [/^이번엔 알이 안 나왔어요 \(알이 나올 확률 (\d+(?:\.\d+)?)%\)$/, (m) => `No egg this time (egg chance ${m[1]}%)`],
+]
+function translateString(s: string, map: Map<string, string>): string {
+  const hit = map.get(s)
+  if (hit !== undefined) return hit
+  for (const [re, en] of PATTERNS) { const m = s.match(re); if (m) return en(m) }
+  return s
+}
+
 function translate(v: unknown, map: Map<string, string>): unknown {
-  if (typeof v === 'string') return map.get(v) ?? v
+  if (typeof v === 'string') return translateString(v, map)
   if (Array.isArray(v)) return v.map((x) => translate(x, map))
   if (v && Object.getPrototypeOf(v) === Object.prototype) {
     const o = v as Record<string, any>
