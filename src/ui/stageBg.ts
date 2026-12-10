@@ -42,8 +42,9 @@ const SWIPE_MS = 750
 const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 /**
- * Map background. show(stageId) slides the new picture in from the right (right -> left) while the old one
- * drifts a little the other way. Layers are only removed once the new one fully covers them, so quick
+ * Map background. show(stageId, instant, dir) slides the new picture in while the old one drifts a little
+ * the other way. dir = 1 (moving to a higher stage): enters from the right, moves right -> left.
+ * dir = -1 (moving to a lower stage): enters from the left, moves left -> right. Layers are only removed once the new one fully covers them, so quick
  * hover changes retarget smoothly instead of snapping.
  */
 export function mapBgSwiper(host: HTMLElement) {
@@ -52,7 +53,7 @@ export function mapBgSwiper(host: HTMLElement) {
   host.prepend(stack)
   let token = 0, cur: string | null | undefined
 
-  async function show(id: string, instant = false): Promise<void> {
+  async function show(id: string, instant = false, dir: 1 | -1 = 1): Promise<void> {
     const my = ++token
     const url = await stageBg(id)
     if (my !== token || url === cur) return
@@ -64,13 +65,13 @@ export function mapBgSwiper(host: HTMLElement) {
     const older = Array.from(stack.children) as HTMLElement[]
     if (instant || reduced() || !older.length) { stack.replaceChildren(el); return }
     el.style.transition = 'none'
-    el.style.transform = 'translate3d(100%,0,0)'
+    el.style.transform = `translate3d(${100 * dir}%,0,0)`
     stack.append(el)
     void el.offsetWidth
     requestAnimationFrame(() => {
       el.style.transition = ''
       el.style.transform = 'translate3d(0,0,0)'
-      older.forEach((l) => { l.style.transform = 'translate3d(-6%,0,0) scale(1.12)' })
+      older.forEach((l) => { l.style.transform = `translate3d(${-6 * dir}%,0,0) scale(1.12)` })
     })
     let cleaned = false
     const clean = () => { if (cleaned) return; cleaned = true; older.forEach((l) => l.remove()) }
