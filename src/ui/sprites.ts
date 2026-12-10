@@ -61,9 +61,9 @@ const ANOMALY_COL: Record<string, [string, string]> = {
   c1s5: ['#7c3aed', '#ddd6fe'], c1s6: ['#0f766e', '#99f6e4'],
 }
 // stages with drawn enemy art (public/art/svg, the original vector drawings).
-// When the team draws a chapter 2–5 enemy, save it as public/art/svg/enemy_c2s1.svg (etc.) and add its id here.
-const ENEMY_ART = new Set(['c1s1', 'c1s2', 'c1s3', 'c1s4', 'c1s5', 'c1s6', 'c1s7'])
-/** Chapters 2–5 have no enemy art yet: they borrow chapter 1's enemy with the same stage number (c3s4 -> c1s4). */
+// Chapters 1–5 all have drawn enemies (public/art/svg/enemy_cNsK.svg). A new chapter adds its files and ids here.
+const ENEMY_ART = new Set(['c1s1', 'c1s2', 'c1s3', 'c1s4', 'c1s5', 'c1s6', 'c1s7', 'c2s1', 'c2s2', 'c2s3', 'c2s4', 'c2s5', 'c2s6', 'c2s7', 'c3s1', 'c3s2', 'c3s3', 'c3s4', 'c3s5', 'c3s6', 'c3s7', 'c4s1', 'c4s2', 'c4s3', 'c4s4', 'c4s5', 'c4s6', 'c4s7', 'c5s1', 'c5s2', 'c5s3', 'c5s4', 'c5s5', 'c5s6', 'c5s7'])
+/** A stage without its own art borrows chapter 1's enemy with the same stage number (c6s4 -> c1s4). */
 export const enemyArtId = (stageId: string) => (ENEMY_ART.has(stageId) ? stageId : stageId.replace(/^c\d+s/, 'c1s'))
 export const isPlaceholderEnemy = (stageId: string) => !ENEMY_ART.has(stageId)
 
