@@ -135,9 +135,20 @@ onAct(bar, {
 document.addEventListener('click', (e) => { if (!(e.target as HTMLElement).closest('.profile')) closeMenu() })
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu() })
 
+/** button sounds for the whole app: locked → "locked", tab bars → "tab", any other button → a tiny click.
+    The sound toggle and the battle panel (answers have their own sounds) are skipped here. */
+document.addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLElement>('button, .mp-node, .pv-gtab')
+  if (!b || b.matches('[data-act="sound"]') || b.closest('.bottom')) return
+  if (b.matches('.lock, [data-why], :disabled') || b.closest('.lock')) sfx.locked()
+  else if (b.matches('.pv-gtab, .mp-chtab, [role="tab"]')) sfx.tab()
+  else sfx.click()
+}, true)
+
 export async function go(name: string, params: Record<string, string> = {}): Promise<void> {
   const s = SCREENS[name] ?? SCREENS.hub
   current = name
+  if (name !== 'battle') sfx.music(null)
   location.hash = name === 'login' ? '' : name
   body.className = 'body' + (s.flush ? ' flush' : '') + (BAND[name] ? ' banded' : '')
   frame.classList.toggle('full', !s.bar)   // battle, login, onboarding keep the full-window game look
