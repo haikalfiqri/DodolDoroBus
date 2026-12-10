@@ -5,7 +5,6 @@ import { $, $$, esc, modal, closeModal, onAct, sleep, splash, talk, toast, showE
 import { enemyHit, enemyKO, floatText, petAttack, petDodge, preloadFaces, resultLose, resultWin } from '../ui/battleFx'
 import { anomalySprite, CAT_ICON, CAT_KO, eggSprite, FORM_KO, petImg, RARITY_KO, TYPE_KO } from '../ui/sprites'
 import { getMe, go } from '../main'
-import skillsJson from '../../content/skills.json'
 import { sfx } from '../ui/sound'
 import { paintScene } from '../ui/stageBg'
 import { gridHTML, ic, runGrid, sceneHTML } from '../ui/qpic'
@@ -277,7 +276,8 @@ export async function battleScreen(body: HTMLElement, params: Record<string, str
     const p = r.pet
     const pct = p.xpToNext ? Math.round((p.xp / p.xpToNext) * 100) : 100
     const lines = r.dialogue.map((l) => talk(l.speaker, say(l.text))).join('')
-    const sk = r.levelUp?.newSkillId ? skillsJson.skills.find((s) => s.id === r.levelUp!.newSkillId) : null
+    // the new signature skill is already in the pet's skill list, named by the server in the player's language
+    const sk = r.levelUp?.newSkillId ? { name: p.skills.find((s) => s.id === r.levelUp!.newSkillId)?.nameKo ?? r.levelUp.newSkillId } : null
     body.innerHTML = `<div class="result"><div class="conf" id="conf"></div>
       <div class="left"><div class="big ${r.won ? '' : 'lose'}">${r.won ? tr('클리어!', 'Clear!') : tr('다시 도전!', 'Try again!')}</div>
         ${r.won ? `<div class="stars">${'★'.repeat(r.stars)}<span>${'★'.repeat(3 - r.stars)}</span></div>` : ''}
@@ -297,7 +297,7 @@ export async function battleScreen(body: HTMLElement, params: Record<string, str
         </div>
         <div class="box"><h3>${esc(p.nickname)} <span class="tag">Lv.${p.level} ${FORM_KO[p.form]}</span><small>${p.xp} / ${p.xpToNext || 'MAX'} XP</small></h3>
           <div class="bar xp"><i style="width:${pct}%"></i></div>
-          ${r.levelUp ? `<p><b style="color:#16a34a">${tr('🎉 레벨 업!', '🎉 Level up!')} Lv.${r.levelUp.from} → Lv.${r.levelUp.to}</b>${r.levelUp.newForm ? ` · <b style="color:#7c3aed">✨ ${tr(`${FORM_KO[r.levelUp.newForm]} 모습으로 성장!`, `Grew into ${FORM_KO[r.levelUp.newForm]} form!`)}</b>` : ''}${sk ? ` · <b style="color:#b45309">${tr('⚡ 시그니처 스킬: ', '⚡ Signature skill: ')}${esc(sk.name_ko)}</b>` : ''}</p>` : ''}
+          ${r.levelUp ? `<p><b style="color:#16a34a">${tr('🎉 레벨 업!', '🎉 Level up!')} Lv.${r.levelUp.from} → Lv.${r.levelUp.to}</b>${r.levelUp.newForm ? ` · <b style="color:#7c3aed">✨ ${tr(`${FORM_KO[r.levelUp.newForm]} 모습으로 성장!`, `Grew into ${FORM_KO[r.levelUp.newForm]} form!`)}</b>` : ''}${sk ? ` · <b style="color:#b45309">${tr('⚡ 시그니처 스킬: ', '⚡ Signature skill: ')}${esc(sk.name)}</b>` : ''}</p>` : ''}
         </div>
         <div class="row">${r.won && r.cellsMailed ? `<button class="btn gold" data-act="mail">${tr('✉ 우편함', '✉ Mailbox')}</button>` : ''}
           ${r.egg ? `<button class="btn purple" data-act="room">${tr('📖 도감 · 둥지', '📖 Collection · Nest')}</button>` : ''}

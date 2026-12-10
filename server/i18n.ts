@@ -83,6 +83,22 @@ export function defaultPetName(english: boolean, speciesId: string, nameKo: stri
   return en ? fitName(speciesId, en) : nameKo.slice(0, 8)
 }
 
+/**
+ * Mail titles are saved in Korean with names inside ("[코덱스의 시험] 광장의 새싹 ★★★"), so a whole-string
+ * lookup never matches them. This rewrites the known title shapes in English; anything else comes back unchanged.
+ * Friend nicknames are player input and stay as they are.
+ */
+export async function englishMailTitle(title: string): Promise<string> {
+  const map = await dictionary()
+  const name = (ko: string) => map.get(ko) ?? ko
+  let m: RegExpMatchArray | null
+  if (title === '[코덱스] 도로랜드 입단 환영 선물') return '[Codex] DOROLAND welcome gift'
+  if (title === '[오늘의 퀘스트] 완료 보상') return '[Quests] Quest reward'
+  if ((m = title.match(/^\[코덱스의 시험\] (.+?) (★+)( \+ 오늘 첫 클리어)?$/))) return `[Codex's Trial] ${name(m[1])} ${m[2]}${m[3] ? ' + first clear today' : ''}`
+  if ((m = title.match(/^\[배틀룸\] (.+)의 기록 도전 (승리|참가)$/))) return `[Battle Room] ${m[2] === '승리' ? 'Beat' : 'Challenged'} ${m[1]}'s record`
+  return title
+}
+
 export async function englishReplies(req: Request, res: Response, next: NextFunction): Promise<void> {
   if (wantsEnglish(req) && !req.path.includes('/admin')) {
     const map = await dictionary()

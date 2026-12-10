@@ -17,7 +17,7 @@ import { LAB, runLab } from './sqlLab.js'
 import * as farm from './farm.js'
 import type * as T from '../src/types.js'
 
-import { englishReplies, wantsEnglish, defaultPetName } from './i18n.js'
+import { englishReplies, wantsEnglish, defaultPetName, englishMailTitle } from './i18n.js'
 
 export const app = express()
 app.use(express.json({ limit: '200kb' }))
@@ -188,12 +188,16 @@ r.get('/eggs/history', async (req, res) => {
       p.species_id AS pet_species, p.nickname AS pet_nickname, ps.name_ko AS pet_species_ko
     FROM eggs e LEFT JOIN pets p ON p.id = e.hatched_pet_id LEFT JOIN pet_species ps ON ps.id = p.species_id
     WHERE e.student_id = $1 ORDER BY e.created_at DESC, e.id DESC LIMIT 300`, [id(req)])
+  const en = wantsEnglish(req)
+  const stageLabel = (st: { chapter_id: number; is_boss: boolean; ord: number }) => en
+    ? `Ch.${st.chapter_id} ${st.is_boss ? 'Boss' : `Stage ${st.ord}`}`
+    : `${st.chapter_id}장 ${st.is_boss ? '보스' : st.ord + '스테이지'}`
   res.json(rows.map((e) => {
     const st = c.stages.find((s) => s.id === e.source_ref)
     const need = c.hatchNeed[e.rarity_id as T.Rarity]
     return {
       id: e.id, rarity: e.rarity_id, source: e.source, receivedAt: e.created_at,
-      stage: st ? { id: st.id, label: `${st.chapter_id}장 ${st.is_boss ? '보스' : st.ord + '스테이지'}`, nameKo: st.name_ko } : null,
+      stage: st ? { id: st.id, label: stageLabel(st), nameKo: st.name_ko } : null,
       hatched: !!e.hatched_at, hatchedAt: e.hatched_at, becameSnack: e.became_snack,
       pet: e.pet_species ? { speciesId: e.pet_species, nickname: e.pet_nickname, speciesKo: e.pet_species_ko } : null,
       warmth: Math.min(e.warmth, need), warmthNeeded: need, ready: !e.hatched_at && e.warmth >= need, nestSlot: e.nest_slot,
@@ -238,6 +242,13 @@ r.post('/eggs/:id/hatch', async (req, res) => {
   const pet = pets.find((p) => p.id === out.petId)!
   res.json({ result: out.result, pet: out.result === 'PET' ? pet : null, snackXpTo: out.result === 'SNACK' ? pet : null } satisfies T.HatchRes)
 })
+/** Names of every species, stage and skill by id, so screens show the same words as the rest of the game.
+ *  Korean here; englishReplies turns them into English with the translations table, like every other name. */
+r.get('/names', async (_req, res) => {
+  const c = await content()
+  const byId = (rows: { id: string; name_ko: string }[]) => Object.fromEntries(rows.map((x) => [x.id, x.name_ko]))
+  res.json({ species: byId(c.species), stages: byId(c.stages), skills: byId(c.skills) })
+})
 r.get('/dex', async (req, res) => {
   const rows = await q(pool, `SELECT ps.id, ps.rarity_id, EXISTS (SELECT 1 FROM pets p WHERE p.student_id=$1 AND p.species_id=ps.id) owned
     FROM pet_species ps JOIN rarities r ON r.id=ps.rarity_id ORDER BY r.ord, ps.id`, [id(req)])
@@ -247,7 +258,8 @@ r.get('/dex', async (req, res) => {
 /* ---------- mail (MAIL-CLAIM TRANSACTION) ---------- */
 r.get('/mail', async (req, res) => {
   const rows = await q(pool, 'SELECT id, title, amount, created_at, claimed_at FROM reward_mail WHERE student_id=$1 ORDER BY claimed_at IS NOT NULL, created_at DESC LIMIT 50', [id(req)])
-  res.json(rows.map((m) => ({ id: String(m.id), title: m.title, amount: m.amount, createdAt: m.created_at, claimed: !!m.claimed_at })))
+  const en = wantsEnglish(req)
+  res.json(await Promise.all(rows.map(async (m) => ({ id: String(m.id), title: en ? await englishMailTitle(m.title) : m.title, amount: m.amount, createdAt: m.created_at, claimed: !!m.claimed_at }))))
 })
 async function claim(studentId: number, mailId: number | null): Promise<T.ClaimRes> {
   return tx(async (db) => {

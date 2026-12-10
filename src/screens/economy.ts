@@ -1,4 +1,4 @@
-import { tr } from '../i18n'
+import { tr, locale } from '../i18n'
 import { api } from '../api'
 import { esc, onAct, talk, toast } from '../ui/dom'
 import { CAT_ICON } from '../ui/sprites'
@@ -13,7 +13,7 @@ export async function mailScreen(body: HTMLElement): Promise<void> {
   const total = open.reduce((a, m) => a + m.amount, 0)
   body.innerHTML = `<div class="row between" style="margin-bottom:12px"><h2>${tr('✉ 우편함', '✉ Mailbox')}</h2><button class="btn out sm" data-act="hub">${tr('← 홈', '← Home')}</button></div>
     <div class="grid2"><div class="box" style="padding:0">${mail.map((m) => `<div class="mrow ${m.claimed ? 'done' : ''}"><span class="ic">${m.title.includes('환영') ? '💌' : m.title.includes('보스') || m.title.includes('동굴') ? '👑' : '⭐'}</span>
-        <div class="tx"><b>${esc(m.title)}</b><div class="small mute">${new Date(m.createdAt).toLocaleString('ko-KR')}</div></div>
+        <div class="tx"><b>${esc(m.title)}</b><div class="small mute">${new Date(m.createdAt).toLocaleString(locale)}</div></div>
         ${tr(`<b>${m.amount}셀</b>`, `<b>${m.amount} cells</b>`)}${m.claimed ? `<span class="small mute">${tr('받음', 'Claimed')}</span>` : `<button class="btn sm green" data-act="claim" data-id="${m.id}">${tr('받기', 'Claim')}</button>`}</div>`).join('') || `<div class="empty">${tr('우편이 없어요. 스테이지를 깨면 보상이 와요!', 'No mail. Clear a stage to get rewards!')}</div>`}</div>
       <div style="display:grid;gap:12px;align-content:start">
         <div class="box center"><div style="font-size:34px">✉</div><b>${open.length ? `${tr(`받을 보상 ${total}셀`, `${total} cells to claim`)}` : tr('새 보상이 없어요', 'No new rewards')}</b>
