@@ -1,5 +1,6 @@
 import { tr } from '../i18n'
 import { api } from '../api'
+import { sfx } from '../ui/sound'
 import { esc, onAct, talk, toast } from '../ui/dom'
 import { CAT_ICON } from '../ui/sprites'
 import { getMe, go, refreshMe } from '../main'
@@ -23,8 +24,8 @@ export async function mailScreen(body: HTMLElement): Promise<void> {
       </div></div>`
   onAct(body, {
     hub: () => go('hub'),
-    claim: async (el) => { const r = await api.claimMail(el.dataset.id!); toast(tr(`+${r.claimed}셀! 보유 ${r.cells}셀`, `+${r.claimed} cells! You have ${r.cells}`)); await refreshMe(); go('mail') },
-    all: async () => { const r = await api.claimAllMail(); toast(tr(`+${r.claimed}셀! 보유 ${r.cells}셀`, `+${r.claimed} cells! You have ${r.cells}`)); go('mail') },
+    claim: async (el) => { const r = await api.claimMail(el.dataset.id!); sfx.coin(); toast(tr(`+${r.claimed}셀! 보유 ${r.cells}셀`, `+${r.claimed} cells! You have ${r.cells}`)); await refreshMe(); go('mail') },
+    all: async () => { const r = await api.claimAllMail(); sfx.coin(); toast(tr(`+${r.claimed}셀! 보유 ${r.cells}셀`, `+${r.claimed} cells! You have ${r.cells}`)); go('mail') },
   })
 }
 
@@ -45,7 +46,7 @@ export async function shopScreen(body: HTMLElement): Promise<void> {
     }).join('')}</div>`
   onAct(body, {
     hub: () => go('hub'),
-    buy: async (el) => { const r = await api.buy(el.dataset.id!); toast(`${r.item.nameKo}${tr(' 구매! 남은 셀 ', ' bought! Cells left: ')}${r.cells}`); go('shop') },
+    buy: async (el) => { const r = await api.buy(el.dataset.id!); sfx.buy(); toast(`${r.item.nameKo}${tr(' 구매! 남은 셀 ', ' bought! Cells left: ')}${r.cells}`); go('shop') },
   })
 }
 

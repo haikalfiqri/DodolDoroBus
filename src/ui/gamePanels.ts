@@ -4,6 +4,7 @@
  */
 import { tr } from '../i18n'
 import { api, type QuestList } from '../api'
+import { sfx } from './sound'
 import type { Me, Pet, StageSummary } from '../types'
 import { esc, modal, closeModal, onAct, toast } from './dom'
 import { CAT_KO, FORM_KO, MOOD_COL, MOOD_KO, petImg } from './sprites'
@@ -111,6 +112,7 @@ export function questPopup(qs: QuestList, redraw: () => void): void {
     close: () => closeModal(),
     quest: async (el) => {
       const r = await api.claimQuest(el.dataset.id!)
+      sfx.coin()
       toast(tr(`📜 퀘스트 완료! ${r.cellsMailed}셀이 우편함으로`, `📜 Quest complete! ${r.cellsMailed} cells sent to your mailbox`))
       closeModal()
       redraw()
