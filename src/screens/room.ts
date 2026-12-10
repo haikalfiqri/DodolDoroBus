@@ -1,6 +1,7 @@
 import { tr } from '../i18n'
 import '../proto.css'
 import { api } from '../api'
+import { sfx } from '../ui/sound'
 import type { Egg, Rarity } from '../types'
 import { $, esc, modal, closeModal, onAct, sleep, toast, talk, showError } from '../ui/dom'
 import { CAT_KO, eggSprite, FORM_KO, MOOD_COL, MOOD_KO, petImg, RARITY_COL, RARITY_KO } from '../ui/sprites'
@@ -91,6 +92,7 @@ export async function roomScreen(body: HTMLElement): Promise<void> {
     const el = $('#he', m)
     const anim = setInterval(() => { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake') }, 400)
     try {
+      sfx.egg()   // three cracks while the egg shakes, then the pop when it opens
       const [r] = await Promise.all([api.hatch(e.id), sleep(1600)])
       clearInterval(anim)
       if (r.result === 'PET' && r.pet) {
