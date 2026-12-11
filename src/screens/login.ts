@@ -35,14 +35,14 @@ export async function loginScreen(body: HTMLElement): Promise<void> {
       try {
         if (mode === 'login') await api.login(u, p)
         else await api.register(u, p, $<HTMLInputElement>('#n', body).value)
-        await start()
+        await start(true)
       } catch (err) { $('#err', body).textContent = (err as Error).message }
     }
   }
   onAct(body, {
     lang: () => toggleLang(),
     swap: (_el, ev) => { ev.preventDefault(); mode = mode === 'login' ? 'register' : 'login'; draw() },
-    demo: async (el) => { try { await api.login(el.dataset.u!, el.dataset.p!); await start() } catch (e) { showError(e) } },
+    demo: async (el) => { try { await api.login(el.dataset.u!, el.dataset.p!); await start(true) } catch (e) { showError(e) } },
   })
   draw()
 }

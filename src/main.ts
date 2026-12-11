@@ -1,6 +1,6 @@
 import './styles.css'
 import './theme.css'
-import { api, ApiError } from './api'
+import { api, ApiError, writes } from './api'
 import type { Me } from './types'
 import { esc, onAct, showError, toast } from './ui/dom'
 import { MOOD_COL, petImg } from './ui/sprites'
@@ -55,7 +55,10 @@ export function setChapterProgress(n: number, ch = 1, total = 7): void {
 
 let me: Me | null = null
 export const getMe = () => me
-export async function refreshMe(): Promise<Me> { me = await api.me(); drawBar(); return me }
+/** writes.n when the cached profile was fetched; if nothing was changed since, the cache is still right */
+let meAt = -1
+let meTime = 0   // when it was fetched (ms)
+export async function refreshMe(): Promise<Me> { const w = writes.n; me = await api.me(); meAt = w; meTime = Date.now(); drawBar(); return me }
 
 const app = document.getElementById('app')!
 app.innerHTML = '<div class="frame"><div id="bar"></div><div id="band"></div><div class="body" id="body"></div></div>'
@@ -157,8 +160,11 @@ export async function go(name: string, params: Record<string, string> = {}): Pro
   body.onclick = null
   document.getElementById('modal')?.remove()
   try {
-    if (name !== 'login') await refreshMe()
-    else drawBar()
+    // the profile is only re-loaded before the screen when something changed (a battle, a purchase, …).
+    // Otherwise the screen starts at once and the header catches up in the background.
+    if (name === 'login') drawBar()
+    else if (!me || meAt !== writes.n) await refreshMe()
+    else { drawBar(); if (Date.now() - meTime > 3000) void refreshMe().catch(() => undefined) }
     body.innerHTML = ''
     // a locked area opened from the address bar or a saved link: explain how to open it instead of showing an error
     const why = me?.role === 'STUDENT' ? lockReason(me, name) : null
@@ -178,11 +184,13 @@ function lockedScreen(why: string): void {
 }
 
 /** Decide the first screen: login, onboarding, admin or hub. */
-export async function start(): Promise<void> {
+export async function start(justLoggedIn = false): Promise<void> {
   try {
-    // ask first, so a signed-out visitor doesn't get a 401 error in the browser console
-    if (!(await api.session()).loggedIn) return go('login')
+    // ask first, so a signed-out visitor doesn't get a 401 error in the browser console (not needed right after logging in)
+    if (!justLoggedIn && !(await api.session()).loggedIn) return go('login')
+    const w = writes.n
     me = await api.me()
+    meAt = w; meTime = Date.now()
   } catch {
     return go('login')
   }
