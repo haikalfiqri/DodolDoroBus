@@ -4,7 +4,12 @@ import type * as T from './types'
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message) }
 }
+/** Counts requests that change data (anything but GET). main.ts compares it to know whether the
+    cached profile (/me) can still be trusted, so it doesn't re-ask the server on every screen change. */
+export const writes = { n: 0 }
+
 async function http<R>(method: string, path: string, body?: unknown): Promise<R> {
+  if (method !== 'GET') writes.n++
   const res = await fetch('/api' + path, {
     method,
     credentials: 'include',

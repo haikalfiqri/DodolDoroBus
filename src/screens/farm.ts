@@ -20,8 +20,7 @@ const clover = (cls = '') => img('clover', `fm-cl ${cls}`)
 const FOOD_ORDER = ['carrot', 'beet', 'berry', 'corn', 'pumpkin']
 
 export async function farmScreen(body: HTMLElement): Promise<void> {
-  let f: FarmState = await api.farm.get()
-  let pets: Pet[] = await api.pets()
+  let [f, pets]: [FarmState, Pet[]] = await Promise.all([api.farm.get(), api.pets()])
   const cropOf = (id: string) => f.crops.find((c) => c.id === id)!
 
   const act = async (fn: () => Promise<FarmState>, msg?: string | ((n: FarmState) => string)) => {

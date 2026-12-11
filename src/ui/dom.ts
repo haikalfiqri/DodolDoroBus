@@ -8,12 +8,19 @@ export function esc(v: unknown): string {
 export const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 
 /** One click handler per root: buttons carry data-act="name". */
+/** Buttons whose action is still running (waiting for the server). A second tap on the same button is ignored
+    until it finishes, so a double-click can't buy or claim twice. While busy the button shows a "wait" look. */
+const busy = new WeakSet<HTMLElement>()
 export function onAct(root: HTMLElement, handlers: Record<string, (el: HTMLElement, ev: MouseEvent) => unknown>): void {
   root.onclick = (ev) => {
     const el = (ev.target as HTMLElement).closest<HTMLElement>('[data-act]')
-    if (!el || (el as HTMLButtonElement).disabled || !root.contains(el)) return
+    if (!el || (el as HTMLButtonElement).disabled || !root.contains(el) || busy.has(el)) return
     const fn = handlers[el.dataset.act!]
-    if (fn) Promise.resolve(fn(el, ev)).catch(showError)
+    if (!fn) return
+    const r = fn(el, ev)
+    if (!(r instanceof Promise)) return
+    busy.add(el); el.setAttribute('aria-busy', 'true')
+    r.catch(showError).finally(() => { busy.delete(el); el.removeAttribute('aria-busy') })
   }
 }
 

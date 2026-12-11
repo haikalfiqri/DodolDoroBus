@@ -4,7 +4,7 @@ import type { Answer, AnswerEffect, AnswerRes, BattleState, Category, FinishRes,
 import { $, $$, esc, modal, closeModal, onAct, sleep, splash, talk, toast, showError } from '../ui/dom'
 import { enemyHit, enemyKO, floatText, petAttack, petDodge, preloadFaces, resultLose, resultWin } from '../ui/battleFx'
 import { anomalySprite, CAT_ICON, CAT_KO, eggSprite, FORM_KO, petImg, RARITY_KO, TYPE_KO } from '../ui/sprites'
-import { getMe, go } from '../main'
+import { getMe, go, setChapterProgress } from '../main'
 import { sfx } from '../ui/sound'
 import { paintScene } from '../ui/stageBg'
 import { gridHTML, ic, runGrid, sceneHTML } from '../ui/qpic'
@@ -281,6 +281,8 @@ export async function battleScreen(body: HTMLElement, params: Record<string, str
   /* ---------- result ---------- */
   function drawResult(r: FinishRes): void {
     const nextStage = stages.find((s) => s.order === stage.order + 1)
+    // keep the top bar's "Ch.N · x / 7" right after a first clear (it was only updated on Map and Home)
+    if (!r.ghost) setChapterProgress(stages.filter((s) => s.firstCleared || (r.won && s.id === stage.id)).length, chN, stages.length || 7)
     const p = r.pet
     const pct = p.xpToNext ? Math.round((p.xp / p.xpToNext) * 100) : 100
     const lines = r.dialogue.map((l) => talk(l.speaker, say(l.text))).join('')
@@ -311,7 +313,7 @@ export async function battleScreen(body: HTMLElement, params: Record<string, str
           ${r.egg ? `<button class="btn purple" data-act="room">${tr('📖 도감 · 둥지', '📖 Collection · Nest')}</button>` : ''}
           ${r.ghost ? `<button class="btn purple" data-act="br">${tr('⚔ 배틀룸', '⚔ Battle Room')}</button>` : r.won && nextStage ? `<button class="btn" data-act="again" data-id="${nextStage.id}">${tr('다음: ', 'Next: ')}${esc(nextStage.nameKo)} ▶</button>` : ''}
           ${!r.won && !r.ghost ? `<button class="btn" data-act="again" data-id="${stage.id}">${tr('다시 도전', 'Try again')}</button>` : ''}
-          <button class="btn out" data-act="map">${tr('1장 지도', 'Chapter 1 map')}</button></div>
+          <button class="btn out" data-act="map">${tr(`${chN}장 지도`, `Chapter ${chN} map`)}</button></div>
       </div></div>`
     const res = $('.result', body)
     void (r.won ? resultWin(res) : resultLose(res))
@@ -363,7 +365,7 @@ export async function battleScreen(body: HTMLElement, params: Record<string, str
       const m = modal(`<h2>${tr('배틀에서 나갈까요?', 'Leave the battle?')}</h2><p>${tr('이번 배틀은 기록되지 않아요. ', 'This battle won\'t be recorded. ')}<b>${tr('벌칙은 없어요.', 'No penalty.')}</b></p><div class="row" style="justify-content:flex-end"><button class="btn out" data-act="close">${tr('계속하기', 'Keep playing')}</button><button class="btn red" data-act="leave">${tr('나가기', 'Exit')}</button></div>`)
       onAct(m, { close: closeModal, leave: () => { closeModal(); stopTimer(); go('map') } })
     },
-    mail: () => go('mail'), room: () => go('room'), map: () => go('map'), br: () => go('battleroom'),
+    mail: () => go('mail'), room: () => go('room'), map: () => go('map', { ch: String(chN) }), br: () => go('battleroom'),
     again: (el) => go('battle', { stageId: el.dataset.id! }),
   })
   function submitMark(el: HTMLElement): void { el.classList.add('picked') }

@@ -12,10 +12,11 @@ import { tr } from '../i18n'
  */
 export async function hubScreen(body: HTMLElement): Promise<void> {
   const me = getMe()!
-  const chapters = await api.chapters()
+  // chapters and every chapter's stage list load together (one round trip instead of two in a row)
+  const [chapters, ...lists] = await Promise.all([api.chapters(), ...[1, 2, 3, 4, 5].map((n) => api.stages(n).catch(() => null))])
   // the chapter the student is on: the first open one that is not finished (or the last open one)
   const ch1 = chapters.find((c) => !c.locked && c.cleared < c.total) ?? [...chapters].reverse().find((c) => !c.locked) ?? chapters[0]
-  const stages = await api.stages(ch1.id)
+  const stages = lists[ch1.id - 1] ?? (await api.stages(ch1.id))
   const p = me.partner!
   setChapterProgress(ch1.cleared, ch1.id, ch1.total)
   const next = stages.find((s) => !s.locked && !s.firstCleared) ?? null

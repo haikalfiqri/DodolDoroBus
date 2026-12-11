@@ -20,7 +20,7 @@ export async function mailScreen(body: HTMLElement): Promise<void> {
         <div class="box center"><div style="font-size:34px">✉</div><b>${open.length ? `${tr(`받을 보상 ${total}셀`, `${total} cells to claim`)}` : tr('새 보상이 없어요', 'No new rewards')}</b>
           ${open.length > 1 ? `<div style="margin-top:8px"><button class="btn gold" data-act="all">${tr('모두 받기', 'Claim all')}</button></div>` : ''}
           <p class="small mute">${tr('받기를 눌러야 셀이 들어와요. 두 번 눌러도 한 번만 들어와요.', 'Press Claim to receive cells. Pressing twice only pays once.')}</p></div>
-        <div class="box soft"><h3>${tr('🧾 셀 내역', '🧾 Cell history')} <small>cell_ledger</small></h3>${ledger.slice(0, 8).map((l) => `<div class="rw small"><span>${REASON_KO[l.reason] ?? l.reason}</span><span><b style="color:${l.delta > 0 ? '#16a34a' : '#dc2626'}">${l.delta > 0 ? '+' : ''}${l.delta}</b> → ${l.balance}</span></div>`).join('') || `<p class="small mute">${tr('아직 내역이 없어요', 'No history yet')}</p>`}</div>
+        <div class="box soft"><h3>${tr('🧾 셀 내역', '🧾 Cell history')}</h3>${ledger.slice(0, 8).map((l) => `<div class="rw small"><span>${REASON_KO[l.reason] ?? l.reason}</span><span><b style="color:${l.delta > 0 ? '#16a34a' : '#dc2626'}">${l.delta > 0 ? '+' : ''}${l.delta}</b> → ${l.balance}</span></div>`).join('') || `<p class="small mute">${tr('아직 내역이 없어요', 'No history yet')}</p>`}</div>
       </div></div>`
   onAct(body, {
     hub: () => go('hub'),

@@ -2,14 +2,17 @@ import { tr } from '../i18n'
 import { api, type TrialAnswer, type TrialQ } from '../api'
 import { $, esc, onAct, splash, talk, toast } from '../ui/dom'
 import { CAT_KO } from '../ui/sprites'
-import { go } from '../main'
+import { getMe, go } from '../main'
 import { names } from '../names'
 import { sfx } from '../ui/sound'
 
 /** Battle Room · Weekly Trial: same 8 questions for everyone this week, best score counts. */
 export async function battleRoomScreen(body: HTMLElement): Promise<void> {
-  const lobby = await api.battleRoom()
-  const [fr, nm] = lobby.unlocked ? await Promise.all([api.friends(), names()]) : [null, null]
+  // lobby, friends and names load together (the profile already says whether the room is open,
+  // so a locked room doesn't ask for friends and get an error)
+  const open = !!getMe()?.battleRoomUnlocked
+  const [lobby, fr0, nm0] = await Promise.all([api.battleRoom(), open ? api.friends() : Promise.resolve(null), open ? names() : Promise.resolve(null)])
+  const [fr, nm] = lobby.unlocked ? [fr0 ?? (await api.friends()), nm0 ?? (await names())] : [null, null]
   if (!lobby.unlocked) {
     body.innerHTML = `<div class="row between" style="margin-bottom:12px"><h2>${tr('🔒 배틀룸', '🔒 Battle Room')}</h2><button class="btn out sm" data-act="hub">${tr('← 홈', '← Home')}</button></div>
       ${talk('codex', tr('배틀룸은 1장 보스 "사파리 동굴"을 잠재운 대원에게만 열린다.', 'The Battle Room opens only to recruits who have calmed the Ch.1 boss, "Safari Cave".'))}`
