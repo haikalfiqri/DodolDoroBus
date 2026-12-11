@@ -524,3 +524,22 @@ table.t td { padding: 8px 10px; border-bottom: 1px solid #eef3fa; }
 .bottom .ch > span:last-child { min-width: 5.5em; }
 .bottom .choices.ich .ic { flex: 0 1 auto; min-width: 0; }
 .bottom .choices.ich .ic.many { font-size: 17px; line-height: 1.15; max-width: 40%; white-space: normal; word-break: break-all; text-align: left; }
+
+/* ---------- phones (≤ 560px): the header and the game tab bar must fit the screen width ----------
+   The header row was ~450px wide on a 390px phone, so every page slid sideways.
+   Logo shows only its icon, chips and the profile button get tighter, the game tabs scroll sideways inside their bar. */
+@media (max-width: 560px) {
+  .wrap { padding: 0 12px; }
+  .site-row { gap: 8px; }
+  .site .logo { font-size: 0; gap: 0; flex: none; }
+  .site .logo .adm { font-size: 10px; margin-left: 4px; }
+  .site-right { gap: 6px; min-width: 0; }
+  .cellchip, .heartchip { padding: 4px 9px; gap: 5px; font-size: 13px; }
+  .site .tb-icon { width: 32px; height: 32px; font-size: 18px; }
+  .site .avatar { padding: 3px 8px 3px 3px; gap: 4px; }
+  .site .face { width: 28px; height: 28px; }
+  .site .pmenu { width: min(250px, calc(100vw - 24px)); }
+  #bar .pv-gbar { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding: 0 12px; }
+  #bar .pv-gbar::-webkit-scrollbar { display: none; }
+  #bar .pv-gbar > * { flex: none; }
+}
