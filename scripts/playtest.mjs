@@ -34,9 +34,10 @@ async function rightAnswer(battleId) {
 async function play(stageId, wrongDodges = 0) {
   const me = await call('GET', '/me')
   const st = await call('POST', '/battles', { stageId, petId: me.partner.id, mode: 'STORY' })
-  let s = st.state, dodgeMiss = wrongDodges
+  let s = st.state, dodgeMiss = wrongDodges, missed = 0
   while (s.phase !== 'WON' && s.phase !== 'LOST') {
-    const skill = s.pet.skills[Math.floor(Math.random() * 4)]
+    // when we want to miss dodges, use the weakest skill so the battle lasts long enough for the enemy to attack
+    const skill = wrongDodges ? [...s.pet.skills].sort((x, y) => x.power - y.power)[0] : s.pet.skills[Math.floor(Math.random() * 4)]
     const sk = await call('POST', `/battles/${s.battleId}/skill`, { skillId: skill.id })
     let a = await call('POST', `/battles/${s.battleId}/answer`, { questionId: sk.question.id, answer: await rightAnswer(s.battleId) })
     if (!a.correct) throw new Error('graded wrong: ' + JSON.stringify(sk.question))
@@ -44,10 +45,11 @@ async function play(stageId, wrongDodges = 0) {
     if (a.nextQuestion) {
       const ans = dodgeMiss-- > 0 ? (a.nextQuestion.payload.kind === 'ox' ? 'Z' : 99) : await rightAnswer(s.battleId)
       a = await call('POST', `/battles/${s.battleId}/answer`, { questionId: a.nextQuestion.id, answer: ans })
+      if (!a.correct) missed++
       s = a.state
     }
   }
-  return call('POST', `/battles/${s.battleId}/finish`)
+  return { ...(await call('POST', `/battles/${s.battleId}/finish`)), missed }
 }
 
 const user = 'test' + Date.now().toString(36)
@@ -71,7 +73,7 @@ for (const sid of ['c1s1', 'c1s2', 'c1s3', 'c1s4', 'c1s5', 'c1s6', 'c1s7']) {
   // hatch any ready eggs between stages
   for (const e of await call('GET', '/eggs')) if (e.ready) { const h = await call('POST', `/eggs/${e.id}/hatch`); console.log(`    hatched ${e.rarity}: ${h.result} ${h.pet?.speciesId ?? ''}`) }
 }
-ok(results[3].stars === 2, 'stage 4 with 2 missed dodges = ★★ (energy 70)')
+ok(results[3].missed === 2 && results[3].stars === 2, `stage 4 with 2 missed dodges = ★★ (energy 70) (missed ${results[3].missed}, got ${'★'.repeat(results[3].stars)})`)
 ok(results[2].egg?.rarity === 'common', 'stage 3 first clear gives a Common egg')
 ok(results[5].egg?.rarity === 'uncommon', 'stage 6 first clear gives an Uncommon egg')
 ok(results[6].egg?.rarity === 'rare', 'boss first clear gives a Rare egg')

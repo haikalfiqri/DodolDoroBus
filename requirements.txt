@@ -1,0 +1,19 @@
+# 코덱스의 시험 - 사용한 라이브러리
+# 이 프로젝트는 Node.js(TypeScript) 프로젝트입니다. pip가 아니라 npm으로 설치합니다:
+#   npm ci        (package-lock.json에 고정된 정확한 버전으로 설치)
+#
+# 실행 환경
+#   Node.js >= 20 (CI: 22)
+#   PostgreSQL >= 14 (CI: 16, 배포: Neon)
+
+# 실행에 필요한 라이브러리 (dependencies)
+express==5.3.0              # 웹 API 서버 (Express 5)
+pg==8.23.1                  # PostgreSQL 클라이언트 (연결 풀, 쿼리, 트랜잭션)
+
+# 개발·빌드에 필요한 라이브러리 (devDependencies)
+@types/express==5.0.6       # Express 타입 정의
+@types/node==22.20.5        # Node.js 타입 정의
+@types/pg==8.23.1           # pg 타입 정의
+tsx==4.23.15                # TypeScript 서버를 바로 실행 (개발용)
+typescript==5.9.3           # TypeScript 컴파일러 / 타입 검사
+vite==6.4.6                 # 화면 개발 서버와 빌드
